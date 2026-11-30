@@ -14,5 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   spreadDuration: 0.5
   destroyDuration: 0.4
+  lineSpreadDuration: 0.25
+  lineDestroyDuration: 0.2
   scaleJitterMin: 0.85
   scaleJitterMax: 1

@@ -143,8 +143,13 @@ public class GridContext
         if (waves.Count == 0)
             return;
 
-        float spread = PowerVfxSettings != null ? PowerVfxSettings.spreadDuration : 0.5f;
-        float destroy = PowerVfxSettings != null ? PowerVfxSettings.destroyDuration : 0.4f;
+        bool isLine = lineAxis.HasValue;
+        float spread = PowerVfxSettings != null
+            ? (isLine ? PowerVfxSettings.lineSpreadDuration : PowerVfxSettings.spreadDuration)
+            : (isLine ? 0.25f : 0.5f);
+        float destroy = PowerVfxSettings != null
+            ? (isLine ? PowerVfxSettings.lineDestroyDuration : PowerVfxSettings.destroyDuration)
+            : (isLine ? 0.2f : 0.4f);
         float jitterMin = PowerVfxSettings != null ? PowerVfxSettings.scaleJitterMin : 0.85f;
         float jitterMax = PowerVfxSettings != null ? PowerVfxSettings.scaleJitterMax : 1f;
 

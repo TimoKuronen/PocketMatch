@@ -2,6 +2,7 @@ using DG.Tweening;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 
 /// <summary>
@@ -48,7 +49,7 @@ public class StaggeredDestroyCommand : ICommand
         this.onDestroyBatch = onDestroyBatch;
     }
 
-    public async UniTask ExecuteAsync()
+    public async UniTask ExecuteAsync(CancellationToken cancellationToken)
     {
         var matchPositions = FlattenWaves(waves);
         if (matchPositions.Count == 0)
@@ -67,8 +68,7 @@ public class StaggeredDestroyCommand : ICommand
                 data.Power != TilePower.None)
             {
                 powersToTrigger.Add(data);
-                if (context != null)
-                    powerWorldPositions[data] = context.GetWorldPosition(pos);
+                powerWorldPositions[data] = context.GetWorldPosition(pos);
             }
 
             if (GridHelperMethods.IsCleared(data))
@@ -91,7 +91,7 @@ public class StaggeredDestroyCommand : ICommand
             float wait = targetTime - elapsed;
             if (wait > 0f)
             {
-                await UniTask.Delay(TimeSpan.FromSeconds(wait));
+                await context.Timing.DelayAsync(wait, cancellationToken);
                 elapsed = targetTime;
             }
 
@@ -100,7 +100,7 @@ public class StaggeredDestroyCommand : ICommand
                 if (!positionsToVisuallyDestroy.Contains(pos))
                     continue;
 
-                if (context?.EffectService != null)
+                if (context.EffectService != null)
                 {
                     float scale = UnityEngine.Random.Range(scaleJitterMin, scaleJitterMax);
                     Vector3 worldPos = context.GetWorldPosition(pos);
@@ -116,7 +116,7 @@ public class StaggeredDestroyCommand : ICommand
             }
         }
 
-        await UniTask.Delay(TimeSpan.FromSeconds(destroyDuration));
+        await context.Timing.DelayAsync(destroyDuration, cancellationToken);
 
         foreach (var pos in matchPositions)
         {
@@ -136,7 +136,7 @@ public class StaggeredDestroyCommand : ICommand
             }
         }
 
-        if (context != null && powersToTrigger.Count > 0)
+        if (powersToTrigger.Count > 0)
         {
             foreach (var tile in powersToTrigger)
             {

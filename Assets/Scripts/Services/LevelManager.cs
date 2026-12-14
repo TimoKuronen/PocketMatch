@@ -22,6 +22,7 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
     private ILevelEarningsService levelEarningsService;
     private IDebugToolsService debugToolsService;
     private ITunables tunables;
+    private int movesGranted;
     private readonly CancellationTokenSource cts = new();
 
     [Inject]
@@ -97,6 +98,7 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
             LocalMapData.VictoryConditions.MoveLimit = tunables.Level1MoveLimit;
 
         MovesRemaining = LocalMapData.VictoryConditions.MoveLimit;
+        movesGranted = 0;
         IsLevelEnded = false;
         VictoryConditions = LocalMapData.VictoryConditions;
 
@@ -112,7 +114,7 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
 
         LevelEvents.RaiseLevelStarted(new LevelStartedEventArgs(
             gameSessionService.CurrentMapData.GetLevelName(),
-            0,
+            GameSignals.ActiveLevelIndex,
             LocalMapData.VictoryConditions.MoveLimit));
     }
 
@@ -162,6 +164,7 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
             return;
 
         MovesRemaining += count;
+        movesGranted += count;
         IsLevelEnded = false;
         OnVictoryConditionsUpdated?.Invoke();
         OnLevelContinued?.Invoke();
@@ -184,7 +187,7 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
 
         IsLevelEnded = true;
 
-        int movesSpent = LocalMapData.VictoryConditions.MoveLimit - MovesRemaining;
+        int movesSpent = LocalMapData.VictoryConditions.MoveLimit + movesGranted - MovesRemaining;
         int totalEarnings = levelEarningsService.GetLevelEarnings(MovesRemaining).Total;
 
         LevelEvents.RaiseLevelCompleted(new LevelCompletedEventArgs(

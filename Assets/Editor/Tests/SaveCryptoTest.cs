@@ -1,4 +1,6 @@
 using System;
+using System.Security.Cryptography;
+using System.Text;
 using NUnit.Framework;
 
 /// <summary>
@@ -31,11 +33,33 @@ public class SaveCryptoTest
         {
             result = SaveCrypto.Decrypt(cipher, OtherKey);
         }
-        catch (System.Security.Cryptography.CryptographicException)
+        catch (CryptographicException)
         {
         }
 
         Assert.AreNotEqual(plain, result);
+    }
+
+    [Test]
+    public void Encrypt_SameTextTwice_UsesADifferentIv()
+    {
+        const string plain = "{\"coins\": 120}";
+
+        Assert.AreNotEqual(SaveCrypto.Encrypt(plain, Key), SaveCrypto.Encrypt(plain, Key));
+    }
+
+    [Test]
+    public void Decrypt_FixedIvSaveWithoutMarker_ReturnsOriginalText()
+    {
+        const string plain = "{\"coins\": 120}";
+        using var aes = Aes.Create();
+        aes.Key = Encoding.UTF8.GetBytes(Key);
+        aes.IV = new byte[16];
+        using var encryptor = aes.CreateEncryptor();
+        byte[] bytes = Encoding.UTF8.GetBytes(plain);
+        string olderSave = Convert.ToBase64String(encryptor.TransformFinalBlock(bytes, 0, bytes.Length));
+
+        Assert.AreEqual(plain, SaveCrypto.Decrypt(olderSave, Key));
     }
 
     [Test]

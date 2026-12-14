@@ -1,5 +1,5 @@
 using DG.Tweening;
-using System.Threading.Tasks;
+using System.Threading;
 using UnityEngine;
 using Cysharp.Threading.Tasks;
 
@@ -21,7 +21,7 @@ public class SwapCommand : ICommand
         this.ease = ease;
     }
 
-    public async UniTask ExecuteAsync()
+    public async UniTask ExecuteAsync(CancellationToken cancellationToken)
     {
         if (viewA == null || viewB == null)
             return;
@@ -36,6 +36,6 @@ public class SwapCommand : ICommand
         seq.Join(rectA.DOAnchorPos(targetPosB, duration).SetEase(ease));
         seq.Join(rectB.DOAnchorPos(targetPosA, duration).SetEase(ease));
 
-        await seq.AsyncWaitForCompletion();
+        await seq.AsyncWaitForCompletion().AsUniTask().AttachExternalCancellation(cancellationToken);
     }
 }

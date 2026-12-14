@@ -9,7 +9,7 @@ public class SaveService : ISaveService, IStartable, IDisposable
 {
     private const string SaveFileName = "save.dat";
     private const string ConfigFileName = "save-config.json";
-    private const string EditorFallbackEncryptionKey = "dev-only-pocketmatch-key-0000001";
+    private const string DevelopmentEncryptionKey = "dev-only-pocketmatch-key-0000001";
 
     /// <summary>
     /// Client schema version. Raise only when <see cref="DataMigrator"/> gains real migration steps.
@@ -270,7 +270,7 @@ public class SaveService : ISaveService, IStartable, IDisposable
 
         Debug.LogWarning(
             "[SaveService] save-config.json missing or invalid. Using a development fallback encryption key.");
-        return EditorFallbackEncryptionKey;
+        return DevelopmentEncryptionKey;
     }
 
     private PlayerData LoadFile(string path)

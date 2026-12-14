@@ -2,6 +2,7 @@ using DG.Tweening;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 
 public class CreatePowerTileCommand : ICommand
@@ -12,6 +13,7 @@ public class CreatePowerTileCommand : ICommand
     private readonly Func<List<Vector2Int>, TileData[,], MatchShape> determineShape;
     private readonly Func<Vector2Int, TileType, TilePower, TileData> createData;
     private readonly Vector2Int? lastMovedTilePosition;
+    private readonly IBoardTiming timing;
 
     public CreatePowerTileCommand(
         List<List<Vector2Int>> matchGroups,
@@ -19,6 +21,7 @@ public class CreatePowerTileCommand : ICommand
         TileView[,] gridViews,
         Func<List<Vector2Int>, TileData[,], MatchShape> determineShape,
         Func<Vector2Int, TileType, TilePower, TileData> createData,
+        IBoardTiming timing,
         Vector2Int? lastMovedTilePosition = null)
     {
         this.matchGroups = matchGroups;
@@ -26,10 +29,11 @@ public class CreatePowerTileCommand : ICommand
         this.gridViews = gridViews;
         this.determineShape = determineShape;
         this.createData = createData;
+        this.timing = timing;
         this.lastMovedTilePosition = lastMovedTilePosition;
     }
 
-    public async UniTask ExecuteAsync()
+    public async UniTask ExecuteAsync(CancellationToken cancellationToken)
     {
         foreach (var group in matchGroups)
         {
@@ -59,15 +63,15 @@ public class CreatePowerTileCommand : ICommand
             }
         }
 
-        await UniTask.Yield();
+        await timing.NextFrameAsync(cancellationToken);
     }
 
     public static TilePower PowerForShape(MatchShape shape)
     {
         return shape switch
         {
-            MatchShape.FourHorizontal => TilePower.RowClearer,
-            MatchShape.FourVertical => TilePower.ColumnClearer,
+            MatchShape.FourVertical => TilePower.RowClearer,
+            MatchShape.FourHorizontal => TilePower.ColumnClearer,
             MatchShape.TOrL => TilePower.Bomb,
             MatchShape.FiveLine => TilePower.Rainbow,
             _ => TilePower.None

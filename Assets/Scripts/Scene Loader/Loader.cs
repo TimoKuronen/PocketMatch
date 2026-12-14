@@ -142,7 +142,8 @@ public static class Loader
 #else
             const float waitInitTimeout = 3f;
             const float waitReadyTimeout = 6f;
-            const float waitDoneTimeout = 10f;
+            // Guards against a close callback that never fires; video ads can run well past half a minute.
+            const float waitDoneTimeout = 90f;
 
             var adService = pendingAdService;
             await WaitWithTimeoutAsync(() => adService.IsInitialized, waitInitTimeout);

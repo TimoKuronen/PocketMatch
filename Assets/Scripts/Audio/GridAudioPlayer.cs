@@ -148,7 +148,9 @@ public class GridAudioPlayer : MonoBehaviour
             gridController.TilesDestroyed -= PlayDestroyAudio;
             gridController.TileMoved -= PlayTileMoveAudio;
             gridController.PowerTileCreated -= PlayPowerTileCreationAudio;
-            gridController.GridContext.OnSpecialTileTriggered -= PlaySpecialTileAudio;
+            if (gridController.GridContext != null)
+                gridController.GridContext.OnSpecialTileTriggered -= PlaySpecialTileAudio;
+
             gridController.OnBoardShuffle -= PlayShuffleAudio;
         }
 

@@ -17,6 +17,7 @@ public sealed class BannerAdController : IDisposable
 
     private LevelPlayBannerAd bannerAd;
     private bool isLoaded;
+    private bool wantsVisible;
     private string lastError = "none";
 
     public BannerAdController(string adUnitId, Func<bool> isSdkReady, AdsLogger log, CancellationToken token)
@@ -53,10 +54,16 @@ public sealed class BannerAdController : IDisposable
         bannerAd.OnAdLoadFailed += OnLoadFailed;
         bannerAd.OnAdDisplayFailed += OnDisplayFailed;
         bannerAd.OnAdClicked += OnClicked;
+
+        // A show requested before the SDK was ready is still pending.
+        if (wantsVisible)
+            bannerAd.LoadAd();
     }
 
     public void Show()
     {
+        wantsVisible = true;
+
         if (AdsDebugConfig.IsSimulating)
         {
             log.Verbose("Simulating banner display.");
@@ -74,7 +81,12 @@ public sealed class BannerAdController : IDisposable
         retryPolicy.Reset();
 
         if (bannerAd == null)
+        {
+            // Creation requests the load itself.
             CreateAd();
+            if (bannerAd != null)
+                return;
+        }
 
         if (bannerAd == null)
         {
@@ -94,6 +106,8 @@ public sealed class BannerAdController : IDisposable
 
     public void Hide()
     {
+        wantsVisible = false;
+
         if (AdsDebugConfig.IsSimulating)
             AdsDebugConfig.RaiseSimulatedBanner(false);
 
@@ -109,7 +123,9 @@ public sealed class BannerAdController : IDisposable
         lastError = "none";
         retryPolicy.Reset();
         log.Verbose($"Banner loaded. {adInfo}");
-        bannerAd?.ShowAd();
+
+        if (wantsVisible)
+            bannerAd?.ShowAd();
     }
 
     private void OnLoadFailed(LevelPlayAdError error)
@@ -168,6 +184,7 @@ public sealed class BannerAdController : IDisposable
         bannerAd.OnAdDisplayFailed -= OnDisplayFailed;
         bannerAd.OnAdClicked -= OnClicked;
         bannerAd = null;
+        isLoaded = false;
     }
 
     public void Dispose() => Cleanup();

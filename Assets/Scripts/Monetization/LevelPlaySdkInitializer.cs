@@ -42,17 +42,7 @@ public sealed class LevelPlaySdkInitializer : IDisposable
         // Gives Unity Services a moment to come up before touching the SDK.
         await UniTask.Delay(TimeSpan.FromSeconds(StartDelaySeconds), cancellationToken: token);
 
-        if (Application.internetReachability == NetworkReachability.NotReachable)
-        {
-            log.Warn($"No internet connection. Rechecking in {OfflineRecheckSeconds:0}s.");
-            await UniTask.Delay(TimeSpan.FromSeconds(OfflineRecheckSeconds), cancellationToken: token);
-
-            if (Application.internetReachability == NetworkReachability.NotReachable)
-            {
-                log.Error("Still offline. LevelPlay will not initialize this session.");
-                return;
-            }
-        }
+        await WaitForConnectionAsync();
 
         log.Verbose($"Initializing LevelPlay. Platform={Application.platform}, Bundle={Application.identifier}");
 
@@ -60,10 +50,23 @@ public sealed class LevelPlaySdkInitializer : IDisposable
         if (DebugTools.IsEnabled)
             LevelPlay.SetMetaData("is_test_suite", "enable");
 
-        LevelPlay.ValidateIntegration();
+        if (DebugTools.IsEnabled)
+            LevelPlay.ValidateIntegration();
+
         LevelPlay.OnInitSuccess += OnInitSuccess;
         LevelPlay.OnInitFailed += OnInitFailed;
         TryInit();
+    }
+
+    private async UniTask WaitForConnectionAsync()
+    {
+        if (Application.internetReachability != NetworkReachability.NotReachable)
+            return;
+
+        log.Warn($"No internet connection. Rechecking every {OfflineRecheckSeconds:0}s.");
+
+        while (Application.internetReachability == NetworkReachability.NotReachable)
+            await UniTask.Delay(TimeSpan.FromSeconds(OfflineRecheckSeconds), DelayType.Realtime, cancellationToken: token);
     }
 
     private void TryInit()
@@ -88,7 +91,7 @@ public sealed class LevelPlaySdkInitializer : IDisposable
 
     private void OnInitFailed(LevelPlayInitError error)
     {
-        log.Error($"LevelPlay init failed: {error}");
+        log.Warn($"LevelPlay init failed: {error}");
 
         if (!IsInitialized)
             RetryInitAsync().Forget();
@@ -99,7 +102,9 @@ public sealed class LevelPlaySdkInitializer : IDisposable
         log.Verbose($"Scheduling init retry in {InitRetryDelaySeconds:0}s.");
         await UniTask.Delay(TimeSpan.FromSeconds(InitRetryDelaySeconds), cancellationToken: token);
 
-        if (!IsInitialized && Application.internetReachability != NetworkReachability.NotReachable)
+        await WaitForConnectionAsync();
+
+        if (!IsInitialized)
             TryInit();
     }
 

@@ -4,8 +4,6 @@ using UnityEngine;
 public class GridControllerSettings : ScriptableObject
 {
     [Header("Grid Settings")]
-    public int width = 6;
-    public int height = 8;
     public float tileSize = 1f;
 
     [Header("Prefab References")]

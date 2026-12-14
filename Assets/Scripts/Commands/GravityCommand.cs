@@ -2,6 +2,7 @@ using DG.Tweening;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 
 public class GravityCommand : ICommand
@@ -11,8 +12,9 @@ public class GravityCommand : ICommand
     private readonly int width, height;
     private readonly Func<Vector2Int, Vector2> GridToUIPos;
     private readonly Func<int, int, TileView> CreateTileAt;
-    private readonly MapData mapData;
     private readonly Action onTileDrop;
+    private readonly IBoardTiming timing;
+    private readonly Func<TileType> nextTileType;
     private const float stepDuration = 0.20f;
 
     public GravityCommand(
@@ -22,7 +24,8 @@ public class GravityCommand : ICommand
         int h,
         Func<Vector2Int, Vector2> toUI,
         Func<int, int, TileView> createFn,
-        MapData mapData,
+        Func<TileType> nextTileType,
+        IBoardTiming timing,
         Action onTileDrop = null)
     {
         gridData = data;
@@ -31,11 +34,12 @@ public class GravityCommand : ICommand
         height = h;
         GridToUIPos = toUI;
         CreateTileAt = createFn;
-        this.mapData = mapData;
+        this.nextTileType = nextTileType;
+        this.timing = timing;
         this.onTileDrop = onTileDrop;
     }
 
-    public async UniTask ExecuteAsync()
+    public async UniTask ExecuteAsync(CancellationToken cancellationToken)
     {
         bool boardChanged;
         do
@@ -87,8 +91,8 @@ public class GravityCommand : ICommand
         EndStep:
             if (boardChanged)
             {
-                var delaySeq = DOTween.Sequence().AppendInterval(stepDuration);
-                await delaySeq.AsyncWaitForCompletion();
+                // One row per frame; the longer move tweens overlap into a continuous fall.
+                await timing.NextFrameAsync(cancellationToken);
                 onTileDrop?.Invoke();
             }
 
@@ -141,7 +145,7 @@ public class GravityCommand : ICommand
     {
         if (gridData[x, y] == null)
         {
-            gridData[x, y] = new TileData(GridHelperMethods.GetRandomTileType(mapData), new Vector2Int(x, y), TilePower.None, TileState.Empty);
+            gridData[x, y] = new TileData(nextTileType(), new Vector2Int(x, y), TilePower.None, TileState.Empty);
         }
 
         var view = CreateTileAt(x, y);

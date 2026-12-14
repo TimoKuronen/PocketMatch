@@ -15,6 +15,7 @@ public class GridController : MonoBehaviour, IGridController
     private TileData[,] gridData;
     private TileView[,] gridViews;
     private CommandInvoker commandInvoker;
+    private MatchResolver matchResolver;
     private MapData mapData;
     private TilePoolManager tilePoolManager;
     private BoardStateEvaluator boardStateEvaluator;
@@ -77,14 +78,11 @@ public class GridController : MonoBehaviour, IGridController
             return;
         }
 
-        width = settings.width;
-        height = settings.height;
         tileSize = settings.tileSize;
 
         await UniTask.WaitUntil(() => GameSignals.IsSessionLoaded, cancellationToken: token);
 
-        commandInvoker = new CommandInvoker();
-        MatchFinder = new MatchFinder(width, height);
+        commandInvoker = new CommandInvoker(token);
 
         tilePoolManager = new TilePoolManager(
             settings.normalTilePrefab,
@@ -95,6 +93,12 @@ public class GridController : MonoBehaviour, IGridController
         );
 
         mapData = gameSessionService.CurrentMapData;
+        foreach (var error in MapDataValidator.Validate(mapData))
+            Debug.LogError($"{mapData.name}: {error}", mapData);
+
+        width = mapData.width;
+        height = mapData.height;
+        MatchFinder = new MatchFinder(width, height);
 
         GenerateGrid();
         CenterCameraOnGrid();
@@ -107,11 +111,18 @@ public class GridController : MonoBehaviour, IGridController
             tilePoolManager,
             commandInvoker,
             RaiseTileDestroyed,
+            new BoardTiming(),
             () => TilesDestroyed?.Invoke()
         );
         GridContext.GridController = this;
         GridContext.EffectService = effectService;
         GridContext.PowerVfxSettings = powerVfxSettings;
+
+        matchResolver = new MatchResolver(GridContext, MatchFinder, GridToUIPos,
+            () => GridHelperMethods.GetRandomTileType(mapData));
+        matchResolver.TileDropped += () => TileDrop?.Invoke();
+        matchResolver.MatchesDestroying += () => TileSwapped?.Invoke();
+        matchResolver.PowerTileCreated += tile => PowerTileCreated?.Invoke(tile);
 
         boardStateEvaluator = new BoardStateEvaluator(gridData, gridViews, width, height, this);
 
@@ -185,7 +196,7 @@ public class GridController : MonoBehaviour, IGridController
 
         try
         {
-            await ResolveMatchesAsync();
+            await matchResolver.ResolveAsync(lastMovedTilePosition, this.GetCancellationTokenOnDestroy());
         }
         finally
         {
@@ -215,88 +226,6 @@ public class GridController : MonoBehaviour, IGridController
                 throw;
             }
         }
-    }
-
-    private async UniTask ResolveMatchesAsync()
-    {
-        var token = this.GetCancellationTokenOnDestroy();
-        int cycleCount = 0;
-        bool changed;
-        Vector2Int? movedTileForThisCycle = lastMovedTilePosition;
-
-        do
-        {
-            changed = false;
-
-            await new GravityCommand(gridData, gridViews, width, height, GridToUIPos, CreateTileAt, mapData, () => TileDrop?.Invoke())
-                .ExecuteAsync();
-            await UniTask.WaitUntil(() => !AnyTileTweening(), cancellationToken: token);
-
-            if (HasEmptyNormalSlots())
-            {
-                changed = true;
-                cycleCount++;
-                continue;
-            }
-
-            var matchGroups = MatchFinder.GetMatchGroups(gridData);
-            if (matchGroups.Count > 0)
-            {
-                changed = true;
-
-                var destroyedNeighbours = AdjacentDamageProcessor.GetAdjacentDestroyables(matchGroups, gridData);
-                var powerTilePositions = new HashSet<Vector2Int>();
-
-                // Only the first cycle is player-initiated; cascades have no moved tile.
-                Vector2Int? tileToUse = cycleCount == 0 ? movedTileForThisCycle : null;
-
-                var createPowerTileCommand = new CreatePowerTileCommand(
-                    matchGroups, gridData, gridViews, MatchFinder.DetermineMatchShape,
-                    (origin, type, power) =>
-                    {
-                        var newData = new TileData(type, origin, power);
-                        powerTilePositions.Add(origin);
-                        PowerTileCreated?.Invoke(newData);
-                        return newData;
-                    },
-                    tileToUse
-                );
-
-                await createPowerTileCommand.ExecuteAsync();
-
-                var flatMatches = new List<Vector2Int>(matchGroups.Count * 3 + destroyedNeighbours.Count);
-                var seen = new HashSet<Vector2Int>();
-
-                foreach (var group in matchGroups)
-                {
-                    foreach (var pos in group)
-                    {
-                        if (!powerTilePositions.Contains(pos) && seen.Add(pos))
-                        {
-                            flatMatches.Add(pos);
-                        }
-                    }
-                }
-
-                foreach (var pos in destroyedNeighbours)
-                {
-                    if (seen.Add(pos))
-                    {
-                        flatMatches.Add(pos);
-                    }
-                }
-
-                TileSwapped?.Invoke();
-                await new DestroyCommand(flatMatches, gridViews, gridData, tilePoolManager, RaiseTileDestroyed, GridContext, onDestroyBatch: () => TilesDestroyed?.Invoke())
-                    .ExecuteAsync();
-
-                // Powers inside the matched tiles queue their own destroy commands; resolve them before gravity.
-                await DrainCommandsAsync(token);
-            }
-
-            cycleCount++;
-
-        } while (changed);
     }
 
     public Vector2 GridToUIPos(Vector2Int gridPos)
@@ -366,7 +295,7 @@ public class GridController : MonoBehaviour, IGridController
         {
             TileSwapError?.Invoke();
             var revertCommand = new SwapCommand(viewA, viewB, origPosB, origPosA, Ease.OutBack);
-            await revertCommand.ExecuteAsync();
+            await revertCommand.ExecuteAsync(token);
             IsProcessingTiles = false;
         }
     }
@@ -385,10 +314,10 @@ public class GridController : MonoBehaviour, IGridController
             foreach (var (tile, matchedWith) in powers)
                 GridContext.TriggerTilePower(tile.GridPosition, matchedWith);
 
-            await DrainCommandsAsync(token);
+            await matchResolver.DrainCommandsAsync(token);
 
-            commandInvoker.AddCommand(new GravityCommand(gridData, gridViews, width, height, GridToUIPos, CreateTileAt, mapData, () => TileDrop?.Invoke()));
-            await DrainCommandsAsync(token);
+            commandInvoker.AddCommand(matchResolver.CreateGravityCommand());
+            await matchResolver.DrainCommandsAsync(token);
         }
         catch
         {
@@ -397,63 +326,6 @@ public class GridController : MonoBehaviour, IGridController
         }
 
         await MatchCycleAsync();
-    }
-
-    private async UniTask DrainCommandsAsync(System.Threading.CancellationToken token)
-    {
-        commandInvoker.ExecuteAll();
-        await UniTask.WaitUntil(() => commandInvoker.IsEmpty(), cancellationToken: token);
-        await UniTask.WaitUntil(() => !AnyTileTweening(), cancellationToken: token);
-    }
-
-    private TileView CreateTileAt(int x, int y)
-    {
-        var data = gridData[x, y];
-        if (data == null)
-        {
-            Debug.LogError($"Attempted to create tile at ({x}, {y}) but gridData is null.");
-            return null;
-        }
-
-        data.State = TileState.Normal;
-        data.Type = GridHelperMethods.GetRandomTileType(mapData);
-
-        var view = tilePoolManager.GetForState(TileState.Normal);
-        view.ViewKind = TileState.Normal;
-        view.transform.localScale = Vector3.one;
-        view.Init(data);
-        view.gameObject.name = $"Tile_{x}_{y}";
-
-        gridViews[x, y] = view;
-        return view;
-    }
-
-    private bool HasEmptyNormalSlots()
-    {
-        for (int x = 0; x < width; x++)
-        {
-            for (int y = 0; y < height; y++)
-            {
-                var data = gridData[x, y];
-                if (data == null || data.State == TileState.Empty)
-                    return true;
-            }
-        }
-        return false;
-    }
-
-    private bool AnyTileTweening()
-    {
-        for (int x = 0; x < width; x++)
-        {
-            for (int y = 0; y < height; y++)
-            {
-                var view = gridViews[x, y];
-                if (view != null && DOTween.IsTweening(view.transform))
-                    return true;
-            }
-        }
-        return false;
     }
 
     private void GenerateGrid()

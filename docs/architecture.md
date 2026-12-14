@@ -51,7 +51,7 @@ Services register through VContainer with constructor / method injection.
 
 | Service | Responsibility |
 |---------|----------------|
-| `SaveService` | Encrypted local save (`save.dat`, AES through `SaveCrypto`), progression updates, cloud sync through `ICloudSaveProvider` |
+| `SaveService` | Obfuscated local save (`save.dat`, AES through `SaveCrypto`), progression updates, cloud sync through `ICloudSaveProvider` |
 | `EconomyService` | Wallet ledger (`PlayerData.coins`), spend/add, save trigger, balance events |
 | `LevelEarningsService` | Per-attempt earnings from gameplay (power tiles, unused-move bonus) |
 | `LevelContinueService` | Lose-menu continue gate (once per attempt); applies `ShopOffer` rewards |
@@ -69,7 +69,10 @@ Board mutations run through an async command queue:
 
 - `ICommand` / `CommandInvoker` serialize `ExecuteAsync` work; a failing command clears the queue so the board is released
 - Gameplay commands include `SwapCommand`, `DestroyCommand`, `GravityCommand`, `CreatePowerTileCommand`, and `StaggeredDestroyCommand`
-- `GridController` orchestrates match cycles, then asks `BoardStateEvaluator` for potential moves
+- `GridController` owns the board and input; `MatchResolver` runs the match cycle (gravity, matches, power tile creation, destruction) until the board is stable, then `BoardStateEvaluator` counts potential moves
+- Runs of three or more that share a tile (L, T, cross) form one match; runs that only touch are separate matches
+- Commands pace themselves through `IBoardTiming`, so Edit Mode tests run the real commands without animation waits, and a destroyed scene cancels the queue
+- Board size, obstacles, colors, and the move limit come from the level's `MapData`; `MapDataValidator` rejects layouts with cells that can never be refilled
 - Power tiles caught in a match queue their own destroy commands, which drain before gravity; a double tap or a power swap locks input, costs one move, and resolves the board once
 - Zero potential moves triggers shuffle-until-playable via `GridHelperMethods`; input stays locked until the shuffle's match cycle ends
 
@@ -81,11 +84,11 @@ Board mutations run through an async command queue:
 | Interstitial | Loader transitions | Tried when leaving the win screen, to the next level or the main menu |
 | Rewarded | Lose menu continue | Opt-in; extra moves granted only on a confirmed reward. One continue (coins or ad) per attempt; repeat taps while the ad is up are ignored |
 
-Editor builds and debug builds with simulation switched on simulate banner, interstitial, and rewarded outcomes without the network; the rewarded outcome is selectable. Debug builds also expose an ads report that checks the local configuration and lists per-format load state and the last load error. Device builds initialize LevelPlay when local ad configuration is present. The rewarded unit is optional there: without it the ad continue stays unavailable on device. Ad failure paths (including rewarded no-fill) log a warning and continue scene flow, and the Loader waits for ads with timeouts so they never block loading; a failed rewarded show turns the ad option off for that lose screen.
+Editor builds and debug builds with simulation switched on simulate banner, interstitial, and rewarded outcomes without the network; the rewarded outcome is selectable. Debug builds also expose an ads report that checks the local configuration and lists per-format load state and the last load error. Device builds initialize LevelPlay when local ad configuration is present, waiting for a network connection if the device starts offline. A banner that finishes loading after it was hidden stays hidden. The rewarded unit is optional there: without it the ad continue stays unavailable on device. Ad failure paths (including rewarded no-fill) log a warning and continue scene flow, and the Loader waits for ads with timeouts so they never block loading; a failed rewarded show turns the ad option off for that lose screen.
 
 ## Save
 
-- Local save is encrypted JSON at `Application.persistentDataPath/save.dat`. `AtomicFile` writes a temporary file and swaps it in, keeping the previous file as `save.dat.bak`; a load that cannot read `save.dat` falls back to the backup
+- Local save is obfuscated JSON at `Application.persistentDataPath/save.dat`: AES with a random IV per write, keyed from `save-config.json`. The key ships with the app, so this deters casual editing and is not a security boundary. Release builds made in the Editor require that file; development builds and batch mode builds fall back to a development key. `AtomicFile` writes a temporary file and swaps it in, keeping the previous file as `save.dat.bak`; a load that cannot read `save.dat` falls back to the backup
 - `PlayerData.meta.saveVersion` is the schema version; `SaveService` runs `DataMigrator` when on-disk schema lags `SaveService.CurrentSaveVersion`
 - **Cloud sync:** `SaveService` talks to `ICloudSaveProvider`; `UgsCloudSaveProvider` stores the save as one JSON item in Unity Cloud Save after an anonymous Unity Authentication sign-in, in the same Unity Gaming Services environment as analytics. The sign-in persists per install
 - **Conflict policy (no merge):** `SaveConflictResolver` compares the first cloud download with the local save. The copy with more levels unlocked wins; equal progress goes to the newer `meta.lastSaveTime`. A winning cloud copy replaces the in-memory and on-disk save and raises `ISaveService.PlayerDataReplaced`, which `EconomyService` turns into a balance update; a winning local copy is uploaded. Saves upload only after that first comparison, so a fresh local save cannot overwrite a better cloud copy. Upload and init failures leave the local save intact and set `ISaveService.CloudSyncStatus`

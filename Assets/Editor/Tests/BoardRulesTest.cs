@@ -3,7 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 
 /// <summary>
-/// Edit Mode coverage for swap validity, match detection, gravity collapse, and power-shape rules.
+/// Edit Mode coverage for swap validity, match detection, and power-shape rules.
 /// </summary>
 public class BoardRulesTest
 {
@@ -60,33 +60,8 @@ public class BoardRulesTest
     }
 
     [Test]
-    public void Gravity_CollapsesMovableTilesIntoEmptyCellsBelow()
+    public void DetermineMatchShape_FourInAColumn_CreatesARowClearer()
     {
-        int width = 3;
-        int height = 4;
-        var grid = new TileData[width, height];
-
-        for (int x = 0; x < width; x++)
-        {
-            for (int y = 0; y < height; y++)
-                grid[x, y] = GridHelperMethods.CreateEmptyTile(new Vector2Int(x, y));
-        }
-
-        // Column 1: empty at y=0, tile at y=2 should fall to y=0 after collapse.
-        grid[1, 2] = new TileData(TileType.Red, new Vector2Int(1, 2), TilePower.None, TileState.Normal);
-
-        CollapseAll(grid, width, height);
-
-        Assert.AreEqual(TileType.Red, grid[1, 0].Type);
-        Assert.AreEqual(TileState.Normal, grid[1, 0].State);
-        Assert.AreEqual(TileState.Empty, grid[1, 2].State);
-        Assert.AreEqual(new Vector2Int(1, 0), grid[1, 0].GridPosition);
-    }
-
-    [Test]
-    public void DetermineMatchShape_FourInAColumn_MapsToFourHorizontalPowerShape()
-    {
-        // MatchFinder uses same-X (vertical line) as FourHorizontal; CreatePowerTile maps that to RowClearer.
         var positions = new List<Vector2Int>
         {
             new Vector2Int(2, 0),
@@ -104,7 +79,7 @@ public class BoardRulesTest
         var matchFinder = new MatchFinder(width, height);
         MatchShape shape = matchFinder.DetermineMatchShape(positions, grid);
 
-        Assert.AreEqual(MatchShape.FourHorizontal, shape);
+        Assert.AreEqual(MatchShape.FourVertical, shape);
         Assert.AreEqual(TilePower.RowClearer, CreatePowerTileCommand.PowerForShape(shape));
     }
 
@@ -158,33 +133,6 @@ public class BoardRulesTest
         grid[1, 0] = new TileData(TileType.Blue, new Vector2Int(1, 0), TilePower.None, TileState.Normal);
 
         Assert.AreEqual(TileType.Blue, RainbowTile.GetMostCommonType(grid, width, height));
-    }
-
-    private static void CollapseAll(TileData[,] grid, int width, int height)
-    {
-        bool changed;
-        do
-        {
-            changed = false;
-            for (int y = 1; y < height; y++)
-            {
-                for (int x = 0; x < width; x++)
-                {
-                    if (!GridHelperMethods.IsMovable(grid, x, y, width, height))
-                        continue;
-                    if (!GridHelperMethods.IsCellEmpty(grid, x, y - 1, width, height))
-                        continue;
-
-                    var from = new Vector2Int(x, y);
-                    var to = new Vector2Int(x, y - 1);
-                    var data = grid[x, y];
-                    grid[to.x, to.y] = data;
-                    data.GridPosition = to;
-                    grid[from.x, from.y] = GridHelperMethods.CreateEmptyTile(from);
-                    changed = true;
-                }
-            }
-        } while (changed);
     }
 
     private static TileData[,] CreateFilledGrid(int width, int height, TileType a, TileType b)

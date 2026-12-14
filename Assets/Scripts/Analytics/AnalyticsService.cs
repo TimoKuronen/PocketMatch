@@ -164,8 +164,8 @@ public class AnalyticsService : IAnalyticsService, IStartable, IDisposable
 
     private void OnLevelStarted(object sender, LevelStartedEventArgs e)
     {
-        int levelIndex = GameSignals.ActiveLevelIndex >= 0
-            ? GameSignals.ActiveLevelIndex + 1
+        int levelIndex = e.LevelIndex >= 0
+            ? e.LevelIndex + 1
             : saveService.PlayerData.nextLevelIndex + 1;
 
         LogEvent(AnalyticsEvents.LevelStarted, new Dictionary<string, object>

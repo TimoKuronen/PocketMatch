@@ -12,6 +12,7 @@ public class GridContext
     public int Height { get; }
     public TilePoolManager Pool { get; }
     public CommandInvoker CommandInvoker { get; }
+    public IBoardTiming Timing { get; }
     public Action<TileData> OnDestroy { get; set; }
     public Action OnDestroyBatch { get; set; }
     public Action<TileData> OnSpecialTileTriggered;
@@ -27,6 +28,7 @@ public class GridContext
         TilePoolManager pool,
         CommandInvoker invoker,
         Action<TileData> onDestroy,
+        IBoardTiming timing,
         Action onDestroyBatch = null)
     {
         Data = data;
@@ -35,6 +37,7 @@ public class GridContext
         Height = height;
         Pool = pool;
         CommandInvoker = invoker;
+        Timing = timing;
         OnDestroy = onDestroy;
         OnDestroyBatch = onDestroyBatch;
     }

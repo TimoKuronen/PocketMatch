@@ -8,6 +8,8 @@ using UnityEngine.Networking;
 /// </summary>
 public static class LocalJsonConfig
 {
+    private const int ReadTimeoutMilliseconds = 5000;
+
     public static bool TryLoad<T>(string fileName, out T config) where T : class
     {
         config = null;
@@ -38,8 +40,16 @@ public static class LocalJsonConfig
 #if UNITY_ANDROID && !UNITY_EDITOR
         using var request = UnityWebRequest.Get(path);
         UnityWebRequestAsyncOperation operation = request.SendWebRequest();
+        // Callers need the value during construction, so the read blocks, bounded by the timeout.
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
         while (!operation.isDone)
         {
+            if (elapsed.ElapsedMilliseconds < ReadTimeoutMilliseconds)
+                continue;
+
+            Debug.LogError($"[LocalJsonConfig] Timed out reading {fileName}.");
+            request.Abort();
+            return false;
         }
 
         if (request.result != UnityWebRequest.Result.Success)

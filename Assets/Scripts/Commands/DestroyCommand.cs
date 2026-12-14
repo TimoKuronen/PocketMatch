@@ -2,6 +2,7 @@ using DG.Tweening;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 
 /// <summary>
@@ -25,7 +26,7 @@ public class DestroyCommand : ICommand
         TileData[,] data,
         TilePoolManager pool,
         Action<TileData> onDestroy,
-        GridContext context = null,
+        GridContext context,
         bool isFromPowerTile = false,
         Action onDestroyBatch = null)
     {
@@ -41,7 +42,7 @@ public class DestroyCommand : ICommand
         destroyDuration = isFromPowerTile ? 0.4f : 0.2f;
     }
 
-    public async UniTask ExecuteAsync()
+    public async UniTask ExecuteAsync(CancellationToken cancellationToken)
     {
         var powersToTrigger = new List<TileData>();
         var powerWorldPositions = new Dictionary<TileData, Vector3>();
@@ -57,11 +58,7 @@ public class DestroyCommand : ICommand
             {
                 powersToTrigger.Add(data);
                 // Capture world position while view still exists
-                if (context != null)
-                {
-                    Vector3 worldPos = context.GetWorldPosition(pos);
-                    powerWorldPositions[data] = worldPos;
-                }
+                powerWorldPositions[data] = context.GetWorldPosition(pos);
             }
 
             // Decide whether this tile will actually be cleared from the grid.
@@ -82,7 +79,7 @@ public class DestroyCommand : ICommand
             }
         }
 
-        await UniTask.Delay(TimeSpan.FromSeconds(destroyDuration));
+        await context.Timing.DelayAsync(destroyDuration, cancellationToken);
 
         foreach (var pos in matchPositions)
         {
@@ -104,7 +101,7 @@ public class DestroyCommand : ICommand
             }
         }
 
-        if (context != null && powersToTrigger.Count > 0)
+        if (powersToTrigger.Count > 0)
         {
             foreach (var tile in powersToTrigger)
             {

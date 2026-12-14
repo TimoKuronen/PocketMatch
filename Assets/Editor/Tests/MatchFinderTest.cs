@@ -79,14 +79,50 @@ public class MatchFinderTest
     }
 
     [Test]
-    public void AdjacentParallelRunsOfOneColor_MergeIntoOneGroup()
+    public void AdjacentParallelRunsOfOneColor_StaySeparate()
     {
         var groups = Find(
             "RRR",
             "RRR");
 
+        Assert.AreEqual(2, groups.Count);
+        CollectionAssert.AreEquivalent(new[] { 3, 3 }, groups.Select(g => g.Count));
+    }
+
+    [Test]
+    public void TShape_IsOneGroup()
+    {
+        var groups = Find(
+            "RRR",
+            "BRG",
+            "GRB");
+
         Assert.AreEqual(1, groups.Count);
-        Assert.AreEqual(6, groups[0].Count);
+        Assert.AreEqual(5, groups[0].Count);
+    }
+
+    [Test]
+    public void LShape_IsOneGroup()
+    {
+        var groups = Find(
+            "RBG",
+            "RGB",
+            "RRR");
+
+        Assert.AreEqual(1, groups.Count);
+        Assert.AreEqual(5, groups[0].Count);
+    }
+
+    [Test]
+    public void PlusShape_IsOneGroup()
+    {
+        var groups = Find(
+            "BRG",
+            "RRR",
+            "GRB");
+
+        Assert.AreEqual(1, groups.Count);
+        Assert.AreEqual(5, groups[0].Count);
     }
 
     [Test]

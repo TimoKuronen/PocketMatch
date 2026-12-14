@@ -16,8 +16,6 @@ public class MatchFinder
     public List<List<Vector2Int>> GetMatchGroups(TileData[,] grid)
     {
         var matches = new List<MatchGroup>();
-        var visited = new HashSet<Vector2Int>();
-
         for (int y = 0; y < height; y++)
         {
             int x = 0;
@@ -41,13 +39,9 @@ public class MatchFinder
                 {
                     var group = new MatchGroup(type);
                     for (int i = x; i < x + matchLen; i++)
-                    {
-                        Vector2Int pos = new(i, y);
-                        if (visited.Add(pos))
-                            group.Positions.Add(pos);
-                    }
-                    if (group.Positions.Count > 0)
-                        matches.Add(group);
+                        group.Positions.Add(new Vector2Int(i, y));
+
+                    matches.Add(group);
                     x += matchLen;
                 }
                 else
@@ -80,13 +74,9 @@ public class MatchFinder
                 {
                     var group = new MatchGroup(type);
                     for (int i = y; i < y + matchLen; i++)
-                    {
-                        Vector2Int pos = new(x, i);
-                        if (visited.Add(pos))
-                            group.Positions.Add(pos);
-                    }
-                    if (group.Positions.Count > 0)
-                        matches.Add(group);
+                        group.Positions.Add(new Vector2Int(x, i));
+
+                    matches.Add(group);
                     y += matchLen;
                 }
                 else
@@ -117,9 +107,9 @@ public class MatchFinder
             bool sameX = match.All(p => p.x == match[0].x);
 
             if (sameX)
-                return MatchShape.FourHorizontal;
-            if (sameY)
                 return MatchShape.FourVertical;
+            if (sameY)
+                return MatchShape.FourHorizontal;
         }
         if (match.Count == 3)
         {
@@ -130,62 +120,61 @@ public class MatchFinder
         return MatchShape.None;
     }
 
-    private List<List<Vector2Int>> MergeIntersectingGroups(List<MatchGroup> groups)
+    /// <summary>
+    /// Joins runs that share a tile (L, T and cross shapes). Runs that only touch stay separate matches.
+    /// </summary>
+    private static List<List<Vector2Int>> MergeIntersectingGroups(List<MatchGroup> runs)
     {
         var merged = new List<MatchGroup>();
 
-        foreach (var group in groups)
+        foreach (var run in runs)
         {
-            bool mergedIntoExisting = false;
-            foreach (var existing in merged)
-            {
-                if (group.Type == existing.Type)
-                {
-                    bool hasOverlap = false;
-                    foreach (var pos in group.Positions)
-                    {
-                        if (existing.Positions.Contains(pos))
-                        {
-                            hasOverlap = true;
-                            break;
-                        }
-                    }
+            MatchGroup target = null;
 
-                    if (hasOverlap || IsAdjacent(group.Positions, existing.Positions))
-                    {
-                        foreach (var pos in group.Positions)
-                        {
-                            if (!existing.Positions.Contains(pos))
-                            {
-                                existing.Positions.Add(pos);
-                            }
-                        }
-                        mergedIntoExisting = true;
-                        break;
-                    }
+            for (int i = 0; i < merged.Count; i++)
+            {
+                var existing = merged[i];
+                if (!SharesTile(existing.Positions, run.Positions))
+                    continue;
+
+                if (target == null)
+                {
+                    target = existing;
+                    AddMissing(target.Positions, run.Positions);
+                }
+                else
+                {
+                    // The run bridges two groups that were separate until now.
+                    AddMissing(target.Positions, existing.Positions);
+                    merged.RemoveAt(i--);
                 }
             }
-            if (!mergedIntoExisting)
-                merged.Add(new MatchGroup(group.Type) { Positions = new List<Vector2Int>(group.Positions) });
+
+            if (target == null)
+                merged.Add(run);
         }
 
         return merged.Select(g => g.Positions).ToList();
     }
 
-    private bool IsAdjacent(List<Vector2Int> group, List<Vector2Int> existing)
+    private static bool SharesTile(List<Vector2Int> first, List<Vector2Int> second)
     {
-        foreach (var pos in group)
+        foreach (var pos in second)
         {
-            foreach (var existingPos in existing)
-            {
-                if ((Mathf.Abs(pos.x - existingPos.x) == 1 && pos.y == existingPos.y) ||
-                    (Mathf.Abs(pos.y - existingPos.y) == 1 && pos.x == existingPos.x))
-                {
-                    return true;
-                }
-            }
+            if (first.Contains(pos))
+                return true;
         }
+
         return false;
+    }
+
+    private static void AddMissing(List<Vector2Int> target, List<Vector2Int> source)
+    {
+        foreach (var pos in source)
+        {
+            if (!target.Contains(pos))
+                target.Add(pos);
+        }
     }
 
     private bool IsMatchableTile(TileData tileData)

@@ -1,12 +1,19 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using UnityEngine;
 using Cysharp.Threading.Tasks;
 
 public class CommandInvoker
 {
     private readonly Queue<ICommand> commandQueue = new();
+    private readonly CancellationToken cancellationToken;
     private bool isProcessingQueue;
+
+    public CommandInvoker(CancellationToken cancellationToken)
+    {
+        this.cancellationToken = cancellationToken;
+    }
 
     public void AddCommand(ICommand command)
     {
@@ -41,9 +48,13 @@ public class CommandInvoker
                 var command = commandQueue.Dequeue();
                 if (command != null)
                 {
-                    await command.ExecuteAsync();
+                    await command.ExecuteAsync(cancellationToken);
                 }
             }
+        }
+        catch (OperationCanceledException)
+        {
+            commandQueue.Clear();
         }
         catch (Exception e)
         {

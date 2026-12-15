@@ -10,7 +10,6 @@ public class GameHudPresenter : IStartable, IDisposable
     private readonly ILevelManager levelManager;
     private readonly IGameSessionService gameSessionService;
     private readonly IEconomyService economyService;
-    private readonly ISaveService saveService;
     private readonly MenuStackManager menuStackManager;
     private readonly IWinView winView;
     private readonly ILoseView loseView;
@@ -21,7 +20,6 @@ public class GameHudPresenter : IStartable, IDisposable
         ILevelManager levelManager,
         IGameSessionService gameSessionService,
         IEconomyService economyService,
-        ISaveService saveService,
         MenuStackManager menuStackManager,
         IWinView winView,
         ILoseView loseView,
@@ -31,7 +29,6 @@ public class GameHudPresenter : IStartable, IDisposable
         this.levelManager = levelManager;
         this.gameSessionService = gameSessionService;
         this.economyService = economyService;
-        this.saveService = saveService;
         this.menuStackManager = menuStackManager;
         this.winView = winView;
         this.loseView = loseView;
@@ -41,26 +38,21 @@ public class GameHudPresenter : IStartable, IDisposable
     public void Start()
     {
         view.SettingsClicked += OnSettingsClicked;
-        GameSignals.OnSessionLoaded += InitializeAfterSessionLoaded;
+        levelManager.LevelLoaded += InitializeAfterLevelLoaded;
         levelManager.OnVictoryConditionsUpdated += HandleVictoryConditionUpdate;
         levelManager.OnLevelContinued += OnLevelContinued;
         levelManager.OnLevelWon += OnLevelWon;
         levelManager.OnLevelLost += OnLevelLost;
         economyService.OnBalanceChanged += OnWalletBalanceChanged;
 
-        if (GameSignals.IsSessionLoaded)
-            InitializeAfterSessionLoaded();
+        if (levelManager.Objectives != null)
+            InitializeAfterLevelLoaded();
     }
 
-    private void InitializeAfterSessionLoaded()
+    private void InitializeAfterLevelLoaded()
     {
-        var mapData = gameSessionService.CurrentMapData;
-        var levelIndex = GameSignals.ActiveLevelIndex >= 0
-            ? GameSignals.ActiveLevelIndex + 1
-            : saveService.PlayerData.nextLevelIndex + 1;
-
-        view.SetLevelIndex(levelIndex);
-        view.InitializeVictoryConditions(mapData.VictoryConditions);
+        view.SetLevelIndex(gameSessionService.ActiveLevelIndex + 1);
+        view.InitializeVictoryConditions(levelManager.Objectives, levelManager.MovesRemaining);
         view.ShowVictoryConditions();
         view.SetGameAreaVisible(true);
         UpdateWalletBalance();
@@ -70,7 +62,7 @@ public class GameHudPresenter : IStartable, IDisposable
     private void HandleVictoryConditionUpdate()
     {
         UpdateMoves();
-        view.UpdateVictoryConditions(levelManager.VictoryConditions, levelManager.MovesRemaining);
+        view.UpdateVictoryConditions(levelManager.Objectives, levelManager.MovesRemaining);
     }
 
     private void OnLevelContinued()
@@ -79,7 +71,7 @@ public class GameHudPresenter : IStartable, IDisposable
         view.SetGameAreaVisible(true);
         UpdateMoves();
         UpdateWalletBalance();
-        view.UpdateVictoryConditions(levelManager.VictoryConditions, levelManager.MovesRemaining);
+        view.UpdateVictoryConditions(levelManager.Objectives, levelManager.MovesRemaining);
     }
 
     private void OnLevelWon()
@@ -130,7 +122,7 @@ public class GameHudPresenter : IStartable, IDisposable
     public void Dispose()
     {
         view.SettingsClicked -= OnSettingsClicked;
-        GameSignals.OnSessionLoaded -= InitializeAfterSessionLoaded;
+        levelManager.LevelLoaded -= InitializeAfterLevelLoaded;
         levelManager.OnVictoryConditionsUpdated -= HandleVictoryConditionUpdate;
         levelManager.OnLevelContinued -= OnLevelContinued;
         levelManager.OnLevelWon -= OnLevelWon;

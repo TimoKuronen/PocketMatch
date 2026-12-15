@@ -20,13 +20,10 @@ public class BoardRulesTest
         grid[3, 0] = new TileData(TileType.Yellow, new Vector2Int(3, 0), TilePower.None, TileState.Normal);
 
         var matchFinder = new MatchFinder(width, height);
-        var controller = new StubGridController(grid, matchFinder);
 
         Assert.AreEqual(0, matchFinder.GetMatchGroups(grid).Count, "Setup must start without matches");
 
-        var tileA = grid[0, 0];
-        var tileB = grid[1, 0];
-        controller.SwapTilesInData(new Vector2Int(0, 0), new Vector2Int(1, 0), tileA, tileB);
+        (grid[0, 0], grid[1, 0]) = (grid[1, 0], grid[0, 0]);
 
         Assert.AreEqual(0, matchFinder.GetMatchGroups(grid).Count, "Invalid swap should not create a match");
     }
@@ -46,13 +43,10 @@ public class BoardRulesTest
         grid[4, 0] = new TileData(TileType.Green, new Vector2Int(4, 0), TilePower.None, TileState.Normal);
 
         var matchFinder = new MatchFinder(width, height);
-        var controller = new StubGridController(grid, matchFinder);
 
         Assert.AreEqual(0, matchFinder.GetMatchGroups(grid).Count, "Setup must start without matches");
 
-        var tileA = grid[2, 0];
-        var tileB = grid[3, 0];
-        controller.SwapTilesInData(new Vector2Int(2, 0), new Vector2Int(3, 0), tileA, tileB);
+        (grid[2, 0], grid[3, 0]) = (grid[3, 0], grid[2, 0]);
 
         var matches = matchFinder.GetMatchGroups(grid);
         Assert.GreaterOrEqual(matches.Count, 1, "Valid swap should create at least one match group");

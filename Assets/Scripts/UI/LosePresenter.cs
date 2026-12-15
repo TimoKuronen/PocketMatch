@@ -11,6 +11,9 @@ public class LosePresenter : IStartable, IDisposable
     private readonly ILevelContinueService levelContinueService;
     private readonly IEconomyService economyService;
     private readonly ILocalizationService localization;
+    private readonly IGameSessionService gameSessionService;
+    private readonly ILevelRequest levelRequest;
+    private readonly ISceneLoader sceneLoader;
     private readonly CancellationTokenSource disposeCts = new();
 
     public LosePresenter(
@@ -19,8 +22,14 @@ public class LosePresenter : IStartable, IDisposable
         ConfirmationDialog confirmationDialog,
         ILevelContinueService levelContinueService,
         IEconomyService economyService,
-        ILocalizationService localization)
+        ILocalizationService localization,
+        IGameSessionService gameSessionService,
+        ILevelRequest levelRequest,
+        ISceneLoader sceneLoader)
     {
+        this.gameSessionService = gameSessionService;
+        this.levelRequest = levelRequest;
+        this.sceneLoader = sceneLoader;
         this.view = view;
         this.menuStackManager = menuStackManager;
         this.confirmationDialog = confirmationDialog;
@@ -108,11 +117,11 @@ public class LosePresenter : IStartable, IDisposable
 
     private void OnRestartClicked()
     {
-        if (GameSignals.ActiveLevelIndex >= 0)
-            GameSignals.SetPendingLevelIndex(GameSignals.ActiveLevelIndex);
+        if (gameSessionService.ActiveLevelIndex >= 0)
+            levelRequest.Request(gameSessionService.ActiveLevelIndex);
 
         menuStackManager.ClearStack();
-        Loader.Restart();
+        sceneLoader.Restart();
     }
 
     private void OnMainMenuClicked()
@@ -123,7 +132,7 @@ public class LosePresenter : IStartable, IDisposable
         confirmationDialog.Setup(localization.Get(LocalizationKeys.CommonConfirmMainMenu), () =>
         {
             menuStackManager.ClearStack();
-            Loader.Load(Loader.GameScene.MainMenu);
+            sceneLoader.Load(GameScene.MainMenu);
         });
         menuStackManager.PushMenu(confirmationDialog);
     }

@@ -22,6 +22,8 @@ public class AnalyticsService : IAnalyticsService, IStartable, IDisposable
     private List<CachedEvent> eventQueue = new List<CachedEvent>();
     private bool transportReady;
     private bool active;
+    private int lastStartedLevelIndex = -1;
+    private ILevelEvents levelEvents;
     private ISaveService saveService;
     private IEconomyService economyService;
     private IAnalyticsTransport transport;
@@ -29,8 +31,9 @@ public class AnalyticsService : IAnalyticsService, IStartable, IDisposable
     private static string CachePath => Path.Combine(Application.persistentDataPath, CacheFile);
 
     [Inject]
-    public void Construct(ISaveService saveService, IEconomyService economyService, IAnalyticsTransport transport)
+    public void Construct(ISaveService saveService, IEconomyService economyService, IAnalyticsTransport transport, ILevelEvents levelEvents)
     {
+        this.levelEvents = levelEvents;
         this.saveService = saveService;
         this.economyService = economyService;
         this.transport = transport;
@@ -42,17 +45,17 @@ public class AnalyticsService : IAnalyticsService, IStartable, IDisposable
 
     public void Start()
     {
-        LevelEvents.OnLevelStarted += OnLevelStarted;
-        LevelEvents.OnLevelCompleted += OnLevelCompleted;
-        LevelEvents.OnLevelFailed += OnLevelFailed;
+        levelEvents.LevelStarted += OnLevelStarted;
+        levelEvents.LevelCompleted += OnLevelCompleted;
+        levelEvents.LevelFailed += OnLevelFailed;
         economyService.OnCoinsSpent += OnCoinsSpent;
     }
 
     public void Dispose()
     {
-        LevelEvents.OnLevelStarted -= OnLevelStarted;
-        LevelEvents.OnLevelCompleted -= OnLevelCompleted;
-        LevelEvents.OnLevelFailed -= OnLevelFailed;
+        levelEvents.LevelStarted -= OnLevelStarted;
+        levelEvents.LevelCompleted -= OnLevelCompleted;
+        levelEvents.LevelFailed -= OnLevelFailed;
         economyService.OnCoinsSpent -= OnCoinsSpent;
         transport.EnabledChanged -= OnTransportEnabledChanged;
 
@@ -150,8 +153,8 @@ public class AnalyticsService : IAnalyticsService, IStartable, IDisposable
 
     private void OnCoinsSpent(CoinsSpentEventArgs e)
     {
-        int levelIndex = GameSignals.ActiveLevelIndex >= 0
-            ? GameSignals.ActiveLevelIndex + 1
+        int levelIndex = lastStartedLevelIndex >= 0
+            ? lastStartedLevelIndex + 1
             : saveService.PlayerData.nextLevelIndex + 1;
 
         LogEvent(AnalyticsEvents.CoinsSpent, new Dictionary<string, object>
@@ -164,6 +167,8 @@ public class AnalyticsService : IAnalyticsService, IStartable, IDisposable
 
     private void OnLevelStarted(object sender, LevelStartedEventArgs e)
     {
+        lastStartedLevelIndex = e.LevelIndex;
+
         int levelIndex = e.LevelIndex >= 0
             ? e.LevelIndex + 1
             : saveService.PlayerData.nextLevelIndex + 1;

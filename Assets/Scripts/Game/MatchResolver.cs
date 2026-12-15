@@ -12,7 +12,6 @@ public class MatchResolver
 {
     private readonly GridContext context;
     private readonly MatchFinder matchFinder;
-    private readonly Func<Vector2Int, Vector2> gridToUIPos;
     private readonly Func<TileType> nextTileType;
 
     public event Action TileDropped;
@@ -22,12 +21,10 @@ public class MatchResolver
     public MatchResolver(
         GridContext context,
         MatchFinder matchFinder,
-        Func<Vector2Int, Vector2> gridToUIPos,
         Func<TileType> nextTileType)
     {
         this.context = context;
         this.matchFinder = matchFinder;
-        this.gridToUIPos = gridToUIPos;
         this.nextTileType = nextTileType;
     }
 
@@ -67,8 +64,7 @@ public class MatchResolver
 
     public GravityCommand CreateGravityCommand()
     {
-        return new GravityCommand(context.Data, context.Views, context.Width, context.Height, gridToUIPos,
-            CreateTileAt, nextTileType, context.Timing, () => TileDropped?.Invoke());
+        return new GravityCommand(context, CreateTileAt, nextTileType, () => TileDropped?.Invoke());
     }
 
     /// <summary>Executes every queued command and waits for the board to settle.</summary>
@@ -91,15 +87,12 @@ public class MatchResolver
         var powerTilePositions = new HashSet<Vector2Int>();
 
         var createPowerTiles = new CreatePowerTileCommand(
-            matchGroups, context.Data, context.Views, matchFinder.DetermineMatchShape,
-            (origin, type, power) =>
+            matchGroups, context, matchFinder,
+            tile =>
             {
-                var newData = new TileData(type, origin, power);
-                powerTilePositions.Add(origin);
-                PowerTileCreated?.Invoke(newData);
-                return newData;
+                powerTilePositions.Add(tile.GridPosition);
+                PowerTileCreated?.Invoke(tile);
             },
-            context.Timing,
             movedTile);
 
         await createPowerTiles.ExecuteAsync(cancellationToken);
@@ -123,9 +116,7 @@ public class MatchResolver
         }
 
         MatchesDestroying?.Invoke();
-        await new DestroyCommand(positions, context.Views, context.Data, context.Pool, context.OnDestroy, context,
-                onDestroyBatch: context.OnDestroyBatch)
-            .ExecuteAsync(cancellationToken);
+        await new DestroyCommand(positions, context).ExecuteAsync(cancellationToken);
 
         // Powers inside the matched tiles queue their own destroy commands; resolve them before gravity.
         await DrainCommandsAsync(cancellationToken);

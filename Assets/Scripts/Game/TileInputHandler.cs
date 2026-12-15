@@ -11,7 +11,7 @@ public class TileInputHandler : MonoBehaviour, IPointerDownHandler, IDragHandler
 
     private Vector2 startPointerPos;
     private bool isDragging;
-    private IGridController gridController;
+    private IBoardInput boardInput;
     private int tapCount = 0;
     private float lastTapTime;
 
@@ -21,9 +21,9 @@ public class TileInputHandler : MonoBehaviour, IPointerDownHandler, IDragHandler
         tapCount = 0;
     }
 
-    public void Construct(IGridController gridController)
+    public void Construct(IBoardInput boardInput)
     {
-        this.gridController = gridController;
+        this.boardInput = boardInput;
     }
 
     public void OnPointerDown(PointerEventData eventData)
@@ -32,7 +32,7 @@ public class TileInputHandler : MonoBehaviour, IPointerDownHandler, IDragHandler
         {
             Debug.Log($"Input not allowed because " +
                 $"{isDragging} or " +
-                $"{gridController.IsProcessingTiles} or " +
+                $"{boardInput.IsProcessingTiles} or " +
                 $"{tileView.Data.State == TileState.Normal}");
             return;
         }
@@ -40,7 +40,7 @@ public class TileInputHandler : MonoBehaviour, IPointerDownHandler, IDragHandler
 #if UNITY_EDITOR
         if (eventData.button == PointerEventData.InputButton.Right)
         {
-            gridController.DestroyTargetTile(tileView.Data.GridPosition);
+            (boardInput as IBoardEditorInput)?.DestroyTargetTile(tileView.Data.GridPosition);
             return;
         }
 #endif
@@ -69,7 +69,7 @@ public class TileInputHandler : MonoBehaviour, IPointerDownHandler, IDragHandler
         else
             dir = dragDelta.y > 0 ? Vector2Int.up : Vector2Int.down;
 
-        gridController.TrySwapTiles(tileView.Data.GridPosition, dir);
+        boardInput.TrySwapTiles(tileView.Data.GridPosition, dir);
 
         isDragging = false;
     }
@@ -101,11 +101,11 @@ public class TileInputHandler : MonoBehaviour, IPointerDownHandler, IDragHandler
     private void HandleDoubleTap()
     {
         isDragging = false;
-        gridController.AttemptPowerTrigger(tileView);
+        boardInput.AttemptPowerTrigger(tileView);
     }
 
     private bool IsInputAllowed()
     {
-        return gridController != null && !gridController.IsProcessingTiles && tileView.Data.State == TileState.Normal;
+        return boardInput != null && !boardInput.IsProcessingTiles && tileView.Data.State == TileState.Normal;
     }
 }

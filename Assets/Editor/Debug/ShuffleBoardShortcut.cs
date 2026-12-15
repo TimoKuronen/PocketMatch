@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using Cysharp.Threading.Tasks;
 using UnityEditor;
 using UnityEngine;
 
@@ -21,13 +22,13 @@ public class ShuffleBoardShortcut : EditorWindow
             return;
 
         var gridController = Object.FindFirstObjectByType<GridController>();
-        if (gridController == null)
+        if (gridController == null || gridController.Board?.Context == null)
         {
             Debug.LogWarning("[ShuffleBoard] No GridController found. Enter Play mode in the game scene.");
             return;
         }
 
-        gridController.BoardEvaluator.ShuffleBoard();
+        gridController.Board.ForceShuffleAsync().Forget();
     }
 }
 #endif

@@ -5,6 +5,9 @@ public class BootstrapLifetimeScope : LifetimeScope
 {
     protected override void Configure(IContainerBuilder builder)
     {
+        builder.Register<ILevelEvents, LevelEvents>(Lifetime.Singleton);
+        builder.Register<ILevelRequest, LevelRequest>(Lifetime.Singleton);
+        builder.Register<ISceneLoader, SceneLoader>(Lifetime.Singleton);
         builder.Register<ISaveService, SaveService>(Lifetime.Singleton).
             As<IStartable>();
         builder.Register<IEconomyService, EconomyService>(Lifetime.Singleton).

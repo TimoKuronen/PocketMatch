@@ -19,6 +19,7 @@ public class SaveService : ISaveService, IStartable, IDisposable
     private readonly string saveFile;
     private readonly string encryptionKey;
     private readonly ICloudSaveProvider cloud;
+    private readonly ILevelEvents levelEvents;
     private readonly Func<bool> isOnline;
 
     private bool cloudInitialized;
@@ -34,18 +35,25 @@ public class SaveService : ISaveService, IStartable, IDisposable
     public event Action PlayerDataReplaced;
 
     [Inject]
-    public SaveService(ICloudSaveProvider cloud)
+    public SaveService(ICloudSaveProvider cloud, ILevelEvents levelEvents)
         : this(
             cloud,
+            levelEvents,
             Path.Combine(Application.persistentDataPath, SaveFileName),
             ResolveEncryptionKey(),
             () => Application.internetReachability != NetworkReachability.NotReachable)
     {
     }
 
-    public SaveService(ICloudSaveProvider cloud, string saveFile, string encryptionKey, Func<bool> isOnline)
+    public SaveService(
+        ICloudSaveProvider cloud,
+        ILevelEvents levelEvents,
+        string saveFile,
+        string encryptionKey,
+        Func<bool> isOnline)
     {
         this.cloud = cloud;
+        this.levelEvents = levelEvents;
         this.saveFile = saveFile;
         this.encryptionKey = encryptionKey;
         this.isOnline = isOnline;
@@ -59,12 +67,12 @@ public class SaveService : ISaveService, IStartable, IDisposable
 
     public void Start()
     {
-        LevelEvents.OnLevelCompleted += OnLevelCompleted;
+        levelEvents.LevelCompleted += OnLevelCompleted;
     }
 
     public void Dispose()
     {
-        LevelEvents.OnLevelCompleted -= OnLevelCompleted;
+        levelEvents.LevelCompleted -= OnLevelCompleted;
     }
 
     private void OnLevelCompleted(object sender, LevelCompletedEventArgs e)

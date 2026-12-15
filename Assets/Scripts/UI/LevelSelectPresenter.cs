@@ -11,13 +11,19 @@ public class LevelSelectPresenter : IStartable, IDisposable
     private readonly ISaveService saveService;
     private readonly MenuStackManager menuStackManager;
     private readonly IAdsService adsService;
+    private readonly ILevelRequest levelRequest;
+    private readonly ISceneLoader sceneLoader;
 
     public LevelSelectPresenter(
         ILevelSelectView view,
         ISaveService saveService,
         MenuStackManager menuStackManager,
-        IAdsService adsService)
+        IAdsService adsService,
+        ILevelRequest levelRequest,
+        ISceneLoader sceneLoader)
     {
+        this.levelRequest = levelRequest;
+        this.sceneLoader = sceneLoader;
         this.view = view;
         this.saveService = saveService;
         this.menuStackManager = menuStackManager;
@@ -59,10 +65,10 @@ public class LevelSelectPresenter : IStartable, IDisposable
         if (levelIndex > saveService.PlayerData.nextLevelIndex)
             return;
 
-        GameSignals.SetPendingLevelIndex(levelIndex);
+        levelRequest.Request(levelIndex);
         menuStackManager.ClearStack();
         adsService.HideBannerAd();
-        Loader.Load(Loader.GameScene.PlayScene);
+        sceneLoader.Load(GameScene.PlayScene);
     }
 
     public void Dispose()

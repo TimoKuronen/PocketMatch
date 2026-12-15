@@ -57,28 +57,3 @@ public class LevelStartedEventArgs : EventArgs
         MoveLimit = moveLimit;
     }
 }
-
-/// <summary>
-/// Static level lifecycle events (start, win, fail) for analytics, save, and economy subscribers.
-/// </summary>
-public static class LevelEvents
-{
-    public static event EventHandler<LevelCompletedEventArgs> OnLevelCompleted;
-    public static event EventHandler<LevelFailedEventArgs> OnLevelFailed;
-    public static event EventHandler<LevelStartedEventArgs> OnLevelStarted;
-
-    public static void RaiseLevelCompleted(LevelCompletedEventArgs args)
-    {
-        OnLevelCompleted?.Invoke(null, args);
-    }
-
-    public static void RaiseLevelFailed(LevelFailedEventArgs args)
-    {
-        OnLevelFailed?.Invoke(null, args);
-    }
-
-    public static void RaiseLevelStarted(LevelStartedEventArgs args)
-    {
-        OnLevelStarted?.Invoke(null, args);
-    }
-}

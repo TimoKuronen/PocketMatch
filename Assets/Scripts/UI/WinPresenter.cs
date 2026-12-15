@@ -9,10 +9,11 @@ public class WinPresenter : IStartable, IDisposable
     private readonly ILevelEarningsService levelEarningsService;
     private readonly ILevelManager levelManager;
     private readonly IGameSessionService gameSessionService;
-    private readonly ISaveService saveService;
     private readonly ConfirmationDialog confirmationDialog;
     private readonly ILocalizationService localization;
     private readonly ITunables tunables;
+    private readonly ILevelRequest levelRequest;
+    private readonly ISceneLoader sceneLoader;
 
     public WinPresenter(
         IWinView view,
@@ -21,18 +22,20 @@ public class WinPresenter : IStartable, IDisposable
         ILevelEarningsService levelEarningsService,
         ILevelManager levelManager,
         IGameSessionService gameSessionService,
-        ISaveService saveService,
         ConfirmationDialog confirmationDialog,
         ILocalizationService localization,
-        ITunables tunables)
+        ITunables tunables,
+        ILevelRequest levelRequest,
+        ISceneLoader sceneLoader)
     {
+        this.levelRequest = levelRequest;
+        this.sceneLoader = sceneLoader;
         this.view = view;
         this.menuStackManager = menuStackManager;
         this.adsService = adsService;
         this.levelEarningsService = levelEarningsService;
         this.levelManager = levelManager;
         this.gameSessionService = gameSessionService;
-        this.saveService = saveService;
         this.confirmationDialog = confirmationDialog;
         this.localization = localization;
         this.tunables = tunables;
@@ -55,8 +58,8 @@ public class WinPresenter : IStartable, IDisposable
     private void OnNextLevelClicked()
     {
         menuStackManager.PopMenu();
-        GameSignals.SetPendingLevelIndex(GameSignals.ActiveLevelIndex + 1);
-        LoadScene(Loader.GameScene.PlayScene);
+        levelRequest.Request(gameSessionService.ActiveLevelIndex + 1);
+        LoadScene(GameScene.PlayScene);
     }
 
     private void OnMainMenuClicked()
@@ -67,17 +70,17 @@ public class WinPresenter : IStartable, IDisposable
         confirmationDialog.Setup(localization.Get(LocalizationKeys.CommonConfirmMainMenu), () =>
         {
             menuStackManager.ClearStack();
-            LoadScene(Loader.GameScene.MainMenu);
+            LoadScene(GameScene.MainMenu);
         });
         menuStackManager.PushMenu(confirmationDialog);
     }
 
-    private void LoadScene(Loader.GameScene scene)
+    private void LoadScene(GameScene scene)
     {
         if (tunables.InterstitialsEnabled)
-            Loader.ShowInterstitialThenContinue(adsService, scene);
+            sceneLoader.ShowInterstitialThenContinue(adsService, scene);
         else
-            Loader.Load(scene);
+            sceneLoader.Load(scene);
     }
 
     public void Dispose()

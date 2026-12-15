@@ -85,7 +85,7 @@ public class UIGameHUD : MonoBehaviour, IGameHudView, IDisposable
         UpdatePuzzleIndexText(levelIndex);
     }
 
-    public void InitializeVictoryConditions(VictoryConditions victoryConditions)
+    public void InitializeVictoryConditions(LevelObjectives objectives, int moves)
     {
         foreach (var existing in victoryConditionsContainer.GetComponentsInChildren<VictoryConditionUI>())
         {
@@ -93,31 +93,27 @@ public class UIGameHUD : MonoBehaviour, IGameHudView, IDisposable
         }
         this.victoryConditions.Clear();
 
-        UpdateMovesText(victoryConditions.MoveLimit);
+        UpdateMovesText(moves);
 
-        if (victoryConditions.RequiredColorMatchCount != null)
+        foreach (var goal in objectives.ColorGoals)
         {
-            foreach (var item in victoryConditions.RequiredColorMatchCount)
-            {
-                CreateColorMatchCondition(item.TileColor, item.TileCount);
-            }
+            CreateColorMatchCondition(goal.TileColor, goal.TileCount);
         }
 
-        if (victoryConditions.DestroyableTileCount > 0)
+        if (objectives.DestroyablesRemaining > 0)
         {
-            CreateDestroyableTileCondition(victoryConditions.DestroyableTileCount);
+            CreateDestroyableTileCondition(objectives.DestroyablesRemaining);
         }
     }
 
-    public void UpdateVictoryConditions(VictoryConditions victoryConditions, int movesRemaining)
+    public void UpdateVictoryConditions(LevelObjectives objectives, int movesRemaining)
     {
         UpdateMovesText(movesRemaining);
         foreach (var ui in victoryConditionsContainer.GetComponentsInChildren<VictoryConditionUI>())
         {
-            if (ui.ConditionType == ConditionType.ColorMatch &&
-                victoryConditions.RequiredColorMatchCount != null)
+            if (ui.ConditionType == ConditionType.ColorMatch)
             {
-                foreach (var condition in victoryConditions.RequiredColorMatchCount)
+                foreach (var condition in objectives.ColorGoals)
                 {
                     if (ui.TileType == condition.TileColor)
                     {
@@ -128,7 +124,7 @@ public class UIGameHUD : MonoBehaviour, IGameHudView, IDisposable
             }
             else if (ui.ConditionType == ConditionType.DestroyableTiles)
             {
-                ui.UpdateUI(victoryConditions.DestroyableTileCount);
+                ui.UpdateUI(objectives.DestroyablesRemaining);
             }
         }
     }

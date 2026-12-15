@@ -24,7 +24,10 @@ public class GameLifetimeScope : LifetimeScope
                .As<ILoseView>();
         builder.RegisterComponentInHierarchy<ConfirmationDialog>();
 
-        builder.RegisterComponentInHierarchy<GridController>().As<IGridController>();
+        builder.Register<BoardEvents>(Lifetime.Scoped).AsSelf().As<IBoardEvents>();
+        builder.Register<BoardController>(Lifetime.Scoped).AsSelf().As<IBoardInput, IBoardState>();
+        builder.RegisterComponentInHierarchy<BoardShaker>().As<IBoardShaker>();
+        builder.RegisterComponentInHierarchy<GridController>();
         builder.RegisterComponentInHierarchy<GridAudioPlayer>();
         
         builder.Register<GameHudPresenter>(Lifetime.Scoped).As<IStartable>();
@@ -35,8 +38,7 @@ public class GameLifetimeScope : LifetimeScope
         builder.RegisterBuildCallback(container =>
         {
             var menuStackManager = container.Resolve<MenuStackManager>();
-            var gridController = container.Resolve<IGridController>();
-            menuStackManager.SetGridController(gridController);
+            menuStackManager.SetBoardState(container.Resolve<IBoardState>());
         });
     }
 

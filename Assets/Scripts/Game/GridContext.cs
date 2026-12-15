@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>The live board as commands and tile powers see it.</summary>
 public class GridContext
 {
-    private Dictionary<Vector2Int, Vector3> cachedPositions = new Dictionary<Vector2Int, Vector3>();
+    private readonly Dictionary<Vector2Int, Vector3> cachedPositions = new();
 
     public TileData[,] Data { get; }
     public TileView[,] Views { get; }
@@ -13,33 +14,37 @@ public class GridContext
     public TilePoolManager Pool { get; }
     public CommandInvoker CommandInvoker { get; }
     public IBoardTiming Timing { get; }
-    public Action<TileData> OnDestroy { get; set; }
-    public Action OnDestroyBatch { get; set; }
-    public Action<TileData> OnSpecialTileTriggered;
-    public IGridController GridController { get; set; }
-    public IEffectService EffectService { get; set; }
-    public PowerVfxSettings PowerVfxSettings { get; set; }
+    public Func<Vector2Int, Vector2> ToUiPosition { get; }
+    public IEffectService EffectService { get; }
+    public PowerVfxSettings PowerVfxSettings { get; }
+    public IBoardShaker Shaker { get; }
+
+    public event Action<TileData> TileDestroyed;
+    public event Action BatchDestroyed;
+    public event Action<TileData> SpecialTileTriggered;
 
     public GridContext(
         TileData[,] data,
         TileView[,] views,
-        int width,
-        int height,
         TilePoolManager pool,
         CommandInvoker invoker,
-        Action<TileData> onDestroy,
         IBoardTiming timing,
-        Action onDestroyBatch = null)
+        Func<Vector2Int, Vector2> toUiPosition,
+        IEffectService effectService = null,
+        PowerVfxSettings powerVfxSettings = null,
+        IBoardShaker shaker = null)
     {
         Data = data;
         Views = views;
-        Width = width;
-        Height = height;
+        Width = data.GetLength(0);
+        Height = data.GetLength(1);
         Pool = pool;
         CommandInvoker = invoker;
         Timing = timing;
-        OnDestroy = onDestroy;
-        OnDestroyBatch = onDestroyBatch;
+        ToUiPosition = toUiPosition;
+        EffectService = effectService;
+        PowerVfxSettings = powerVfxSettings;
+        Shaker = shaker;
     }
 
     public bool IsInside(Vector2Int pos)
@@ -47,29 +52,26 @@ public class GridContext
         return GridHelperMethods.IsInBounds(Width, Height, pos);
     }
 
+    public void RaiseTileDestroyed(TileData tile) => TileDestroyed?.Invoke(tile);
+
+    public void RaiseBatchDestroyed() => BatchDestroyed?.Invoke();
+
     public void TriggerPower(TileData tile, TileType matchedWithTile, Vector3? cachedWorldPosition = null)
     {
         if (tile == null || tile.Power == TilePower.None)
             return;
 
         var behavior = TilePowerFactory.Get(tile.Power);
-        
-        if (cachedWorldPosition.HasValue)
-        {
-            if (!cachedPositions.TryGetValue(tile.GridPosition, out _))
-            {
-                cachedPositions[tile.GridPosition] = cachedWorldPosition.Value;
-            }
-        }
-        
+
+        if (cachedWorldPosition.HasValue && !cachedPositions.ContainsKey(tile.GridPosition))
+            cachedPositions[tile.GridPosition] = cachedWorldPosition.Value;
+
         behavior?.Apply(tile.GridPosition, this, matchedWithTile);
 
         if (cachedWorldPosition.HasValue)
-        {
             cachedPositions.Remove(tile.GridPosition);
-        }
 
-        OnSpecialTileTriggered?.Invoke(tile);
+        SpecialTileTriggered?.Invoke(tile);
         tile.Power = TilePower.None;
     }
 
@@ -78,8 +80,7 @@ public class GridContext
         if (!IsInside(pos))
             return;
 
-        var data = Data[pos.x, pos.y];
-        TriggerPower(data, matchedWithTile);
+        TriggerPower(Data[pos.x, pos.y], matchedWithTile);
     }
 
     public List<Vector2Int> ResolveDamageTargets(IEnumerable<Vector2Int> positions, int damage)
@@ -117,10 +118,7 @@ public class GridContext
         var toDestroy = ResolveDamageTargets(positions, damage);
 
         if (toDestroy.Count > 0)
-        {
-            CommandInvoker.AddCommand(
-                new DestroyCommand(toDestroy, Views, Data, Pool, OnDestroy, this, isFromPowerTile, OnDestroyBatch));
-        }
+            CommandInvoker.AddCommand(new DestroyCommand(toDestroy, this, isFromPowerTile));
     }
 
     public void EnqueueStaggeredDestroy(
@@ -146,62 +144,40 @@ public class GridContext
         if (waves.Count == 0)
             return;
 
-        bool isLine = lineAxis.HasValue;
-        float spread = PowerVfxSettings != null
-            ? (isLine ? PowerVfxSettings.lineSpreadDuration : PowerVfxSettings.spreadDuration)
-            : (isLine ? 0.25f : 0.5f);
-        float destroy = PowerVfxSettings != null
-            ? (isLine ? PowerVfxSettings.lineDestroyDuration : PowerVfxSettings.destroyDuration)
-            : (isLine ? 0.2f : 0.4f);
-        float jitterMin = PowerVfxSettings != null ? PowerVfxSettings.scaleJitterMin : 0.85f;
-        float jitterMax = PowerVfxSettings != null ? PowerVfxSettings.scaleJitterMax : 1f;
-
-        CommandInvoker.AddCommand(
-            new StaggeredDestroyCommand(
-                waves,
-                Views,
-                Data,
-                Pool,
-                OnDestroy,
-                this,
-                spread,
-                destroy,
-                jitterMin,
-                jitterMax,
-                OnDestroyBatch));
+        CommandInvoker.AddCommand(new StaggeredDestroyCommand(waves, this, StaggerTimingFor(lineAxis.HasValue)));
     }
 
     public Vector3 GetWorldPosition(Vector2Int gridPos)
     {
         if (cachedPositions.TryGetValue(gridPos, out Vector3 cachedPos))
-        {
             return cachedPos;
-        }
-        
-        if (GridController != null)
+
+        var view = Views[gridPos.x, gridPos.y];
+        if (view != null && view.RectTransform != null)
         {
-            var view = Views[gridPos.x, gridPos.y];
-            
-            if (view != null)
-            {
-                RectTransform rect = view.RectTransform;
-                if (rect != null)
-                {
-                    Vector3[] corners = new Vector3[4];
-                    rect.GetWorldCorners(corners);
-                    
-                    return new Vector3(
-                        (corners[0].x + corners[2].x) / 2f,
-                        (corners[0].y + corners[2].y) / 2f,
-                        0f
-                    );
-                }
-            }
-            
-            Vector2 uiPos = GridController.GridToUIPos(gridPos);
-            return new Vector3(uiPos.x, uiPos.y, 0f);
+            var corners = new Vector3[4];
+            view.RectTransform.GetWorldCorners(corners);
+
+            return new Vector3(
+                (corners[0].x + corners[2].x) / 2f,
+                (corners[0].y + corners[2].y) / 2f,
+                0f);
         }
-        
-        return new Vector3(gridPos.x, gridPos.y, 0f);
+
+        Vector2 uiPos = ToUiPosition(gridPos);
+        return new Vector3(uiPos.x, uiPos.y, 0f);
+    }
+
+    private StaggerTiming StaggerTimingFor(bool isLine)
+    {
+        var settings = PowerVfxSettings;
+        if (settings == null)
+            return new StaggerTiming(isLine ? 0.25f : 0.5f, isLine ? 0.2f : 0.4f, 0.85f, 1f);
+
+        return new StaggerTiming(
+            isLine ? settings.lineSpreadDuration : settings.spreadDuration,
+            isLine ? settings.lineDestroyDuration : settings.destroyDuration,
+            settings.scaleJitterMin,
+            settings.scaleJitterMax);
     }
 }

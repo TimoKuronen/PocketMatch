@@ -8,7 +8,7 @@ using UnityEngine;
 public class MenuStackManager : IDisposable
 {
     private Stack<IMenu> menuStack = new Stack<IMenu>();
-    private IGridController gridController;
+    private IBoardState boardState;
 
     public bool HasMenuOfType(MenuType menuType)
     {
@@ -59,9 +59,9 @@ public class MenuStackManager : IDisposable
     /// <summary>
     /// Supplies the play-scene grid so <see cref="CanOpenMenu"/> can block UI during tile processing.
     /// </summary>
-    public void SetGridController(IGridController gridController)
+    public void SetBoardState(IBoardState boardState)
     {
-        this.gridController = gridController;
+        this.boardState = boardState;
     }
 
     /// <summary>
@@ -69,10 +69,10 @@ public class MenuStackManager : IDisposable
     /// </summary>
     public bool CanOpenMenu()
     {
-        if (gridController == null)
+        if (boardState == null)
             return true;
 
-        return !gridController.IsProcessingTiles;
+        return !boardState.IsProcessingTiles;
     }
 
     public bool PushMenu(IMenu menu)

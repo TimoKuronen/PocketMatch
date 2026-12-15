@@ -20,14 +20,14 @@ public class GridAudioPlayer : MonoBehaviour
     private AudioSource hitAudioSource;
     private IAudioService audioService;
     private ILevelManager levelManager;
-    private IGridController gridController;
+    private IBoardEvents boardEvents;
 
     [Inject]
-    public void Construct(IAudioService audioService, ILevelManager levelManager, IGridController gridController)
+    public void Construct(IAudioService audioService, ILevelManager levelManager, IBoardEvents boardEvents)
     {
         this.audioService = audioService;
         this.levelManager = levelManager;
-        this.gridController = gridController;
+        this.boardEvents = boardEvents;
     }
 
     public void Start()
@@ -36,17 +36,8 @@ public class GridAudioPlayer : MonoBehaviour
         hitAudioSource = gameObject.AddComponent<AudioSource>();
         hitAudioSource.playOnAwake = false;
 
-        // Subscribe to board initialization event instead of polling
-        if (gridController != null)
-        {
-            gridController.BoardUpdated += OnBoardInitialized;
-            
-            // If board is already initialized, subscribe to events immediately
-            if (gridController.IsBoardInitialized)
-            {
-                OnBoardInitialized(null);
-            }
-        }
+        if (boardEvents != null)
+            SubscribeToBoard();
 
         // Level manager events can be subscribed immediately
         if (levelManager != null)
@@ -56,20 +47,16 @@ public class GridAudioPlayer : MonoBehaviour
         }
     }
 
-    private void OnBoardInitialized(TileData[,] boardData)
+    private void SubscribeToBoard()
     {
-        // Unsubscribe from initialization event
-        gridController.BoardUpdated -= OnBoardInitialized;
-
-        // Subscribe to grid controller events
-        gridController.TileDrop += PlayHitAudio;
-        gridController.TileSwapped += PlayMatchAudio;
-        gridController.TileSwapError += PlaySwitchErrorAudio;
-        gridController.TilesDestroyed += PlayDestroyAudio;
-        gridController.TileMoved += PlayTileMoveAudio;
-        gridController.PowerTileCreated += PlayPowerTileCreationAudio;
-        gridController.GridContext.OnSpecialTileTriggered += PlaySpecialTileAudio;
-        gridController.OnBoardShuffle += PlayShuffleAudio;
+        boardEvents.TileDrop += PlayHitAudio;
+        boardEvents.TileSwapped += PlayMatchAudio;
+        boardEvents.TileSwapError += PlaySwitchErrorAudio;
+        boardEvents.TilesDestroyed += PlayDestroyAudio;
+        boardEvents.TileMoved += PlayTileMoveAudio;
+        boardEvents.PowerTileCreated += PlayPowerTileCreationAudio;
+        boardEvents.SpecialTileTriggered += PlaySpecialTileAudio;
+        boardEvents.OnBoardShuffle += PlayShuffleAudio;
     }
 
     private void PlaySpecialTileAudio(TileData data)
@@ -140,18 +127,16 @@ public class GridAudioPlayer : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (gridController != null)
+        if (boardEvents != null)
         {
-            gridController.TileDrop -= PlayHitAudio;
-            gridController.TileSwapped -= PlayMatchAudio;
-            gridController.TileSwapError -= PlaySwitchErrorAudio;
-            gridController.TilesDestroyed -= PlayDestroyAudio;
-            gridController.TileMoved -= PlayTileMoveAudio;
-            gridController.PowerTileCreated -= PlayPowerTileCreationAudio;
-            if (gridController.GridContext != null)
-                gridController.GridContext.OnSpecialTileTriggered -= PlaySpecialTileAudio;
-
-            gridController.OnBoardShuffle -= PlayShuffleAudio;
+            boardEvents.TileDrop -= PlayHitAudio;
+            boardEvents.TileSwapped -= PlayMatchAudio;
+            boardEvents.TileSwapError -= PlaySwitchErrorAudio;
+            boardEvents.TilesDestroyed -= PlayDestroyAudio;
+            boardEvents.TileMoved -= PlayTileMoveAudio;
+            boardEvents.PowerTileCreated -= PlayPowerTileCreationAudio;
+            boardEvents.SpecialTileTriggered -= PlaySpecialTileAudio;
+            boardEvents.OnBoardShuffle -= PlayShuffleAudio;
         }
 
         if (levelManager != null)

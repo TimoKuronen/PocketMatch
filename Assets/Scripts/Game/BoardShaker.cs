@@ -2,10 +2,8 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class BoardShaker : MonoBehaviour
+public class BoardShaker : MonoBehaviour, IBoardShaker
 {
-    public static BoardShaker Instance { get; private set; }
-
     [SerializeField] private RectTransform boardRoot;
 
     private readonly List<ShakeRequest> shakes = new();
@@ -13,8 +11,6 @@ public class BoardShaker : MonoBehaviour
 
     private void Awake()
     {
-        Instance = this;
-
         if (boardRoot == null)
             boardRoot = GetComponent<RectTransform>();
 

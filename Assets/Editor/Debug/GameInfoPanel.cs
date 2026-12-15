@@ -20,15 +20,11 @@ public class GameInfoPanel : EditorWindow
 
     private void Subscribe()
     {
-        if (subscribedToEvents || !Loader.IsGameScene())
+        if (subscribedToEvents || !GameScenes.IsGameScene)
             return;
 
-        var gridController = FindFirstObjectByType<GridController>();
-        if (gridController != null)
-        {
-            gridController.ActionTaken += OnBoardChanged;
-            subscribedToEvents = true;
-        }
+        BoardDebugHooks.BoardUpdated += OnBoardChanged;
+        subscribedToEvents = true;
     }
 
     private void OnGUI()
@@ -43,7 +39,7 @@ public class GameInfoPanel : EditorWindow
 
         Subscribe();
 
-        if (!Loader.IsGameScene())
+        if (!GameScenes.IsGameScene)
         {
             return;
         }
@@ -74,7 +70,7 @@ public class GameInfoPanel : EditorWindow
         Repaint();
     }
 
-    private void OnBoardChanged()
+    private void OnBoardChanged(BoardController board)
     {
         Repaint();
     }
@@ -89,12 +85,12 @@ public class GameInfoPanel : EditorWindow
         EditorGUILayout.EndHorizontal();
 
         var gridController = FindFirstObjectByType<GridController>();
-        if (gridController == null || gridController.MatchFinder == null)
+        if (gridController == null || gridController.Board?.Context == null)
         {
             return;
         }
 
-        string matchesLeft = gridController.BoardEvaluator.CountPotentialMoves().TotalMoves.ToString();
+        string matchesLeft = gridController.Board.CountPotentialMoves().ToString();
 
         EditorGUILayout.BeginHorizontal();
         GUILayout.Label("Matches left: ");
@@ -104,15 +100,11 @@ public class GameInfoPanel : EditorWindow
 
     private void OnDisable()
     {
-        if (subscribedToEvents)
-        {
-            var gridController = FindFirstObjectByType<GridController>();
-            if (gridController != null)
-            {
-                gridController.ActionTaken -= OnBoardChanged;
-            }
-            subscribedToEvents = false;
-        }
+        if (!subscribedToEvents)
+            return;
+
+        BoardDebugHooks.BoardUpdated -= OnBoardChanged;
+        subscribedToEvents = false;
     }
 }
 #endif

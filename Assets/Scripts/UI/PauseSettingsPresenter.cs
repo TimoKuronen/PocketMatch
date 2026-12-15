@@ -9,14 +9,23 @@ public class PauseSettingsPresenter : IStartable, IDisposable
     private readonly IAudioService audioService;
     private readonly ConfirmationDialog confirmationDialog;
     private readonly ILocalizationService localization;
+    private readonly IGameSessionService gameSessionService;
+    private readonly ILevelRequest levelRequest;
+    private readonly ISceneLoader sceneLoader;
 
     public PauseSettingsPresenter(
         IPauseSettingsView view,
         MenuStackManager menuStackManager,
         IAudioService audioService,
         ConfirmationDialog confirmationDialog,
-        ILocalizationService localization)
+        ILocalizationService localization,
+        IGameSessionService gameSessionService,
+        ILevelRequest levelRequest,
+        ISceneLoader sceneLoader)
     {
+        this.gameSessionService = gameSessionService;
+        this.levelRequest = levelRequest;
+        this.sceneLoader = sceneLoader;
         this.view = view;
         this.settingsMenu = view as IMenu;
         this.menuStackManager = menuStackManager;
@@ -53,11 +62,11 @@ public class PauseSettingsPresenter : IStartable, IDisposable
 
         confirmationDialog.Setup(localization.Get(LocalizationKeys.PauseConfirmRetry), () =>
         {
-            if (GameSignals.ActiveLevelIndex >= 0)
-                GameSignals.SetPendingLevelIndex(GameSignals.ActiveLevelIndex);
+            if (gameSessionService.ActiveLevelIndex >= 0)
+                levelRequest.Request(gameSessionService.ActiveLevelIndex);
 
             menuStackManager.ClearStack();
-            Loader.Restart();
+            sceneLoader.Restart();
         });
         menuStackManager.PushMenu(confirmationDialog);
     }
@@ -70,7 +79,7 @@ public class PauseSettingsPresenter : IStartable, IDisposable
         confirmationDialog.Setup(localization.Get(LocalizationKeys.CommonConfirmMainMenu), () =>
         {
             menuStackManager.ClearStack();
-            Loader.Load(Loader.GameScene.MainMenu);
+            sceneLoader.Load(GameScene.MainMenu);
         });
         menuStackManager.PushMenu(confirmationDialog);
     }

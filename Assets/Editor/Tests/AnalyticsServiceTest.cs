@@ -119,7 +119,7 @@ public class AnalyticsServiceTest
     private static AnalyticsService CreateService(IAnalyticsTransport transport)
     {
         var service = new AnalyticsService();
-        service.Construct(null, new FakeEconomyService(), transport);
+        service.Construct(null, new FakeEconomyService(), transport, new LevelEvents());
         return service;
     }
 

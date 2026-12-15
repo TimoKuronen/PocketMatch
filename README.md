@@ -24,7 +24,7 @@ Mobile Match-3 prototype built in **Unity 6**: async board commands, VContainer 
 - Unity Remote Config tunables (continue cost and reward, interstitial flag, level 1 moves) with cached and baked-in offline defaults
 - Unity LevelPlay banner and interstitial mediation, with a rewarded lose-continue path integrated
 - Unity Localization (`en` / `es`) with Localizer CSV interchange
-- Edit Mode tests for board commands and the match cycle, match detection, level data validation, potential moves, shuffle, objective counting, ad retry, rewarded continue, economy rules, save orchestration with a fake cloud provider, save conflict resolution, save obfuscation, atomic file writes, tunables parsing, and localization keys
+- Edit Mode tests for board commands, player actions and the match cycle, match detection, level data validation, potential moves, shuffle, objective counting, ad retry, rewarded continue, economy rules, save orchestration with a fake cloud provider, save conflict resolution, save obfuscation, atomic file writes, tunables parsing, and localization keys
 - CI: Edit Mode tests on pushes to master and on pull requests that touch project files; Android build on master
 
 ## Architecture

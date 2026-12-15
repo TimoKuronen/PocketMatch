@@ -6,6 +6,7 @@ using VContainer.Unity;
 public class EconomyService : IEconomyService, IStartable, IDisposable
 {
     private readonly ISaveService saveService;
+    private readonly ILevelEvents levelEvents;
 
     public int Balance => saveService.PlayerData.coins;
 
@@ -13,14 +14,15 @@ public class EconomyService : IEconomyService, IStartable, IDisposable
     public event Action<CoinsSpentEventArgs> OnCoinsSpent;
 
     [Inject]
-    public EconomyService(ISaveService saveService)
+    public EconomyService(ISaveService saveService, ILevelEvents levelEvents)
     {
+        this.levelEvents = levelEvents;
         this.saveService = saveService;
     }
 
     public void Start()
     {
-        LevelEvents.OnLevelCompleted += OnLevelCompleted;
+        levelEvents.LevelCompleted += OnLevelCompleted;
         saveService.PlayerDataReplaced += OnPlayerDataReplaced;
     }
 
@@ -80,7 +82,7 @@ public class EconomyService : IEconomyService, IStartable, IDisposable
 
     public void Dispose()
     {
-        LevelEvents.OnLevelCompleted -= OnLevelCompleted;
+        levelEvents.LevelCompleted -= OnLevelCompleted;
         saveService.PlayerDataReplaced -= OnPlayerDataReplaced;
     }
 }

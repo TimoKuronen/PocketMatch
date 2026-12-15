@@ -24,13 +24,10 @@ public class BombTile : ITilePowerBehavior
         }
 
         context.DamageTiles(area, 1, isFromPowerTile: true);
-        if (BoardShaker.Instance != null)
+        context.Shaker?.RequestShake(new BoardShakeData
         {
-            BoardShaker.Instance.RequestShake(new BoardShakeData
-            {
-                Intensity = 4f,
-                Duration = 0.3f
-            });
-        }
+            Intensity = 4f,
+            Duration = 0.3f
+        });
     }
 }

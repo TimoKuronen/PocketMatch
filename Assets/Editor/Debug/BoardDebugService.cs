@@ -6,65 +6,30 @@ using UnityEngine;
 /// </summary>
 public static class BoardDebugService
 {
-    public static void OnBoardInitialized(GridController controller, TileData[,] data)
+    public static void OnBoardInitialized(BoardController board) => Record(board, "BoardInitialized");
+
+    public static void OnBoardUpdated(BoardController board) => Record(board, "BoardUpdated");
+
+    public static void OnBoardShuffled(BoardController board) => Record(board, "BoardShuffled");
+
+    private static void Record(BoardController board, string eventType)
     {
-        if (!BoardDebugConfig.IsEnabled)
+        if (!BoardDebugConfig.IsEnabled || board?.Context == null)
             return;
 
-        if (controller == null || data == null)
-            return;
+        var context = board.Context;
+        BoardDebugLogger.Instance.LogBoard(eventType, context.Data, context.Width, context.Height);
 
-        int w = controller.GridWidthForValidation;
-        int h = controller.GridHeightForValidation;
-        BoardDebugLogger.Instance.LogBoard("BoardInitialized", data, w, h);
-        RunInvariants(controller, data, "BoardInitialized");
-    }
-
-    public static void OnBoardUpdated(GridController controller, TileData[,] data)
-    {
-        if (!BoardDebugConfig.IsEnabled)
-            return;
-
-        if (controller == null || data == null)
-            return;
-
-        int w = controller.GridWidthForValidation;
-        int h = controller.GridHeightForValidation;
-
-        BoardDebugLogger.Instance.LogBoard("BoardUpdated", data, w, h);
-        RunInvariants(controller, data, "BoardUpdated");
-    }
-
-    public static void OnBoardShuffled(GridController controller, TileData[,] data)
-    {
-        if (!BoardDebugConfig.IsEnabled)
-            return;
-
-        if (controller == null || data == null)
-            return;
-
-        int w = controller.GridWidthForValidation;
-        int h = controller.GridHeightForValidation;
-
-        BoardDebugLogger.Instance.LogBoard("BoardShuffled", data, w, h);
-        RunInvariants(controller, data, "BoardShuffled");
-    }
-
-    private static void RunInvariants(GridController controller, TileData[,] data, string sourceEvent)
-    {
-        int w = controller.GridWidthForValidation;
-        int h = controller.GridHeightForValidation;
-
-        if (!BoardInvariants.CheckNoColumnHoles(data, w, h, out var msg, out List<Vector2Int> offenders))
+        if (!BoardInvariants.CheckNoColumnHoles(context.Data, context.Width, context.Height, out var msg, out List<Vector2Int> offenders))
         {
             var extra = new Dictionary<string, string>
             {
                 { "reason", msg },
                 { "offenders", string.Join(";", offenders) },
-                { "source", sourceEvent }
+                { "source", eventType }
             };
-            BoardDebugLogger.Instance.LogBoard("Anomaly_ColumnHoles", data, w, h, extra);
-            Debug.LogWarning($"[BoardDebugService] {msg} (from {sourceEvent})");
+            BoardDebugLogger.Instance.LogBoard("Anomaly_ColumnHoles", context.Data, context.Width, context.Height, extra);
+            Debug.LogWarning($"[BoardDebugService] {msg} (from {eventType})");
         }
     }
 }

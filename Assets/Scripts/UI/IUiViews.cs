@@ -18,8 +18,8 @@ public interface IGameHudView
     void SetMoves(int moves);
     void SetWalletBalance(int balance);
     void SetLevelIndex(int levelIndex);
-    void InitializeVictoryConditions(VictoryConditions victoryConditions);
-    void UpdateVictoryConditions(VictoryConditions victoryConditions, int movesRemaining);
+    void InitializeVictoryConditions(LevelObjectives objectives, int moves);
+    void UpdateVictoryConditions(LevelObjectives objectives, int movesRemaining);
     void HideVictoryConditions();
     void ShowVictoryConditions();
     void SetGameAreaVisible(bool isVisible);

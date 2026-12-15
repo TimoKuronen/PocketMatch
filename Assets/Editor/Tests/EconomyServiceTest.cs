@@ -9,6 +9,7 @@ using UnityEngine;
 public class EconomyServiceTest
 {
     private FakeSaveService save;
+    private LevelEvents levelEvents;
     private EconomyService economy;
     private int balanceEvents;
     private int lastBalance;
@@ -19,7 +20,8 @@ public class EconomyServiceTest
         balanceEvents = 0;
         lastBalance = 0;
         save = new FakeSaveService();
-        economy = new EconomyService(save);
+        levelEvents = new LevelEvents();
+        economy = new EconomyService(save, levelEvents);
         economy.OnBalanceChanged += balance =>
         {
             balanceEvents++;
@@ -153,9 +155,9 @@ public class EconomyServiceTest
         Assert.AreEqual(0, economy.Balance);
     }
 
-    private static void RaiseCompleted(int totalScore, bool capReached)
+    private void RaiseCompleted(int totalScore, bool capReached)
     {
-        LevelEvents.RaiseLevelCompleted(new LevelCompletedEventArgs("Level", 5, 5, totalScore, 30, capReached, 0));
+        levelEvents.RaiseLevelCompleted(new LevelCompletedEventArgs("Level", 5, 5, totalScore, 30, capReached, 0));
     }
 
     private sealed class FakeSaveService : ISaveService

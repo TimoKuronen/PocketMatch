@@ -18,6 +18,7 @@ public class SaveServiceTest
     private string directory;
     private string savePath;
     private bool online;
+    private LevelEvents levelEvents;
     private readonly List<SaveService> created = new List<SaveService>();
 
     [SetUp]
@@ -27,6 +28,7 @@ public class SaveServiceTest
         Directory.CreateDirectory(directory);
         savePath = Path.Combine(directory, "save.dat");
         online = true;
+        levelEvents = new LevelEvents();
     }
 
     [TearDown]
@@ -292,16 +294,16 @@ public class SaveServiceTest
 
     private SaveService Create(FakeCloud cloud)
     {
-        var service = new SaveService(cloud, savePath, Key, () => online);
+        var service = new SaveService(cloud, levelEvents, savePath, Key, () => online);
         created.Add(service);
         return service;
     }
 
     private static void Run(Task task) => task.GetAwaiter().GetResult();
 
-    private static void RaiseCompleted(int levelIndex, bool capReached)
+    private void RaiseCompleted(int levelIndex, bool capReached)
     {
-        LevelEvents.RaiseLevelCompleted(new LevelCompletedEventArgs("Level", 5, 5, 100, 30, capReached, levelIndex));
+        levelEvents.RaiseLevelCompleted(new LevelCompletedEventArgs("Level", 5, 5, 100, 30, capReached, levelIndex));
     }
 
     private sealed class FakeCloud : ICloudSaveProvider

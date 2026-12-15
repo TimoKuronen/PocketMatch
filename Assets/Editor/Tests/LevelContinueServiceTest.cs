@@ -150,8 +150,8 @@ public class LevelContinueServiceTest
         public int GrantedMoves { get; private set; }
         public int MovesRemaining => 0;
         public bool IsLevelEnded { get; set; }
-        public MapData LocalMapData => null;
-        public VictoryConditions VictoryConditions => null;
+        public LevelObjectives Objectives => null;
+        public event Action LevelLoaded { add { } remove { } }
         public event Action OnVictoryConditionsUpdated { add { } remove { } }
         public event Action OnLevelWon { add { } remove { } }
         public event Action OnLevelLost { add { } remove { } }

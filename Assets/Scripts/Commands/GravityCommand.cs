@@ -7,6 +7,8 @@ using Cysharp.Threading.Tasks;
 
 public class GravityCommand : ICommand
 {
+    private const float stepDuration = 0.20f;
+
     private readonly TileData[,] gridData;
     private readonly TileView[,] gridViews;
     private readonly int width, height;
@@ -15,27 +17,21 @@ public class GravityCommand : ICommand
     private readonly Action onTileDrop;
     private readonly IBoardTiming timing;
     private readonly Func<TileType> nextTileType;
-    private const float stepDuration = 0.20f;
 
     public GravityCommand(
-        TileData[,] data,
-        TileView[,] views,
-        int w,
-        int h,
-        Func<Vector2Int, Vector2> toUI,
+        GridContext context,
         Func<int, int, TileView> createFn,
         Func<TileType> nextTileType,
-        IBoardTiming timing,
         Action onTileDrop = null)
     {
-        gridData = data;
-        gridViews = views;
-        width = w;
-        height = h;
-        GridToUIPos = toUI;
+        gridData = context.Data;
+        gridViews = context.Views;
+        width = context.Width;
+        height = context.Height;
+        GridToUIPos = context.ToUiPosition;
+        timing = context.Timing;
         CreateTileAt = createFn;
         this.nextTileType = nextTileType;
-        this.timing = timing;
         this.onTileDrop = onTileDrop;
     }
 

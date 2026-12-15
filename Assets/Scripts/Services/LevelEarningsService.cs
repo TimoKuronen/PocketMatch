@@ -6,18 +6,20 @@ public class LevelEarningsService : ILevelEarningsService, IStartable, IDisposab
 {
     private readonly EventScoring eventScoring = new EventScoring();
     private int collectedScore;
-    private IGridController gridController;
+    private IBoardEvents boardEvents;
+    private ILevelEvents levelEvents;
 
     [Inject]
-    public void Construct(IGridController gridController)
+    public void Construct(IBoardEvents boardEvents, ILevelEvents levelEvents)
     {
-        this.gridController = gridController;
+        this.boardEvents = boardEvents;
+        this.levelEvents = levelEvents;
     }
 
     public void Start()
     {
-        gridController.PowerTileCreated += OnPowerTileCreated;
-        LevelEvents.OnLevelStarted += OnLevelStarted;
+        boardEvents.PowerTileCreated += OnPowerTileCreated;
+        levelEvents.LevelStarted += OnLevelStarted;
     }
 
     private void OnLevelStarted(object sender, LevelStartedEventArgs e)
@@ -50,10 +52,8 @@ public class LevelEarningsService : ILevelEarningsService, IStartable, IDisposab
 
     public void Dispose()
     {
-        if (gridController != null)
-            gridController.PowerTileCreated -= OnPowerTileCreated;
-
-        LevelEvents.OnLevelStarted -= OnLevelStarted;
+        boardEvents.PowerTileCreated -= OnPowerTileCreated;
+        levelEvents.LevelStarted -= OnLevelStarted;
     }
 }
 

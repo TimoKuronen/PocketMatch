@@ -7,17 +7,17 @@ public class TilePoolManager
     private readonly ObjectPool<TileView> normalPool;
     private readonly ObjectPool<TileView> blockedPool;
     private readonly ObjectPool<TileView> breakablePool;
-    private readonly IGridController gridController;
+    private readonly IBoardInput boardInput;
 
-    public TilePoolManager(TileView normalPrefab, TileView blockedPrefab, TileView breakablePrefab, Transform parent, IGridController gridController)
+    public TilePoolManager(TileView normalPrefab, TileView blockedPrefab, TileView breakablePrefab, Transform parent, IBoardInput boardInput)
     {
-        this.gridController = gridController;
+        this.boardInput = boardInput;
 
         normalPool = new ObjectPool<TileView>(
             () =>
             {
                 var view = GameObject.Instantiate(normalPrefab, parent);
-                InjectGridController(view.gameObject);
+                InjectBoardInput(view.gameObject);
                 return view;
             },
             t => t.gameObject.SetActive(true),
@@ -33,7 +33,7 @@ public class TilePoolManager
             () =>
             {
                 var view = GameObject.Instantiate(blockedPrefab, parent);
-                InjectGridController(view.gameObject);
+                InjectBoardInput(view.gameObject);
                 return view;
             },
             t => t.gameObject.SetActive(true),
@@ -49,7 +49,7 @@ public class TilePoolManager
             () =>
             {
                 var view = GameObject.Instantiate(breakablePrefab, parent);
-                InjectGridController(view.gameObject);
+                InjectBoardInput(view.gameObject);
                 return view;
             },
             t => t.gameObject.SetActive(true),
@@ -62,12 +62,12 @@ public class TilePoolManager
             false, 50);
     }
 
-    private void InjectGridController(GameObject tileObject)
+    private void InjectBoardInput(GameObject tileObject)
     {
         var inputHandler = tileObject.GetComponent<TileInputHandler>();
         if (inputHandler != null)
         {
-            inputHandler.Construct(gridController);
+            inputHandler.Construct(boardInput);
         }
     }
 

@@ -1,10 +1,16 @@
-using UnityEngine;
+using VContainer;
+using VContainer.Unity;
 
-public class LoaderEntry : MonoBehaviour
+/// <summary>Scope of the loader scene: fills the progress bar and starts the pending load.</summary>
+public class LoaderEntry : LifetimeScope
 {
-    private void Awake()
+    protected override void Configure(IContainerBuilder builder)
     {
-        // Start the next scene load immediately
-        Loader.ContinueFromLoader();
+        builder.RegisterComponentInHierarchy<LoadingProgressBar>();
+    }
+
+    private void Start()
+    {
+        Container.Resolve<ISceneLoader>().ContinueFromLoaderScene();
     }
 }

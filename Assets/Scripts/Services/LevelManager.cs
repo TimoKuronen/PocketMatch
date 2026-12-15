@@ -9,8 +9,8 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
 {
     public int MovesRemaining { get; private set; }
     public bool IsLevelEnded { get; private set; }
-    public MapData LocalMapData { get; private set; }
-    public VictoryConditions VictoryConditions { get; private set; }
+    public LevelObjectives Objectives { get; private set; }
+    public event Action LevelLoaded;
     public event Action OnVictoryConditionsUpdated;
     public event Action OnLevelWon;
     public event Action OnLevelLost;
@@ -18,23 +18,30 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
     public int GameTimeInSeconds { get; private set; }
 
     private IGameSessionService gameSessionService;
-    private IGridController gridController;
+    private IBoardEvents boardEvents;
+    private IBoardState boardState;
+    private ILevelEvents levelEvents;
     private ILevelEarningsService levelEarningsService;
     private IDebugToolsService debugToolsService;
     private ITunables tunables;
+    private int moveLimit;
     private int movesGranted;
     private readonly CancellationTokenSource cts = new();
 
     [Inject]
     public void Construct(
         IGameSessionService gameSessionService,
-        IGridController gridController,
+        IBoardEvents boardEvents,
+        IBoardState boardState,
+        ILevelEvents levelEvents,
         ILevelEarningsService levelEarningsService,
         IDebugToolsService debugToolsService,
         ITunables tunables)
     {
         this.gameSessionService = gameSessionService;
-        this.gridController = gridController;
+        this.boardEvents = boardEvents;
+        this.boardState = boardState;
+        this.levelEvents = levelEvents;
         this.levelEarningsService = levelEarningsService;
         this.debugToolsService = debugToolsService;
         this.tunables = tunables;
@@ -43,27 +50,20 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
     public void Start()
     {
         GameTimerAsync().Forget();
-        GameSignals.OnSessionLoaded += OnSessionLoaded;
+        gameSessionService.SessionLoaded += OnSessionLoaded;
 
-        if (GameSignals.IsSessionLoaded)
+        if (gameSessionService.IsSessionLoaded)
             OnSessionLoaded();
     }
 
     public void Dispose()
     {
-        GameSignals.OnSessionLoaded -= OnSessionLoaded;
-
-        if (gridController != null)
-        {
-            gridController.ActionTaken -= OnActionTaken;
-            gridController.BoardUpdated -= CheckVictoryConditions;
-            gridController.TileDestroyed -= OnTileDestroyed;
-        }
+        gameSessionService.SessionLoaded -= OnSessionLoaded;
+        boardEvents.ActionTaken -= OnActionTaken;
+        boardEvents.BoardUpdated -= CheckVictoryConditions;
+        boardEvents.TileDestroyed -= OnTileDestroyed;
 
         debugToolsService?.UnregisterLevelTarget(this);
-
-        if (LocalMapData != null)
-            UnityEngine.Object.Destroy(LocalMapData);
 
         if (!cts.IsCancellationRequested)
             cts.Cancel();
@@ -92,15 +92,15 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
             return;
         }
 
-        LocalMapData = MonoBehaviour.Instantiate(sourceMapData);
+        moveLimit = gameSessionService.ActiveLevelIndex == 0
+            ? tunables.Level1MoveLimit
+            : sourceMapData.VictoryConditions.MoveLimit;
 
-        if (GameSignals.ActiveLevelIndex == 0)
-            LocalMapData.VictoryConditions.MoveLimit = tunables.Level1MoveLimit;
-
-        MovesRemaining = LocalMapData.VictoryConditions.MoveLimit;
+        MovesRemaining = moveLimit;
         movesGranted = 0;
         IsLevelEnded = false;
-        VictoryConditions = LocalMapData.VictoryConditions;
+        Objectives = new LevelObjectives(sourceMapData.VictoryConditions);
+        LevelLoaded?.Invoke();
 
         WaitForGridInitializationAsync().Forget();
     }
@@ -108,28 +108,28 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
     private async UniTask WaitForGridInitializationAsync()
     {
         var token = cts.Token;
-        await UniTask.WaitUntil(() => gridController != null && gridController.IsBoardInitialized, cancellationToken: token);
+        await UniTask.WaitUntil(() => boardState.IsBoardInitialized, cancellationToken: token);
 
         SubscribeToEvents();
 
-        LevelEvents.RaiseLevelStarted(new LevelStartedEventArgs(
+        levelEvents.RaiseLevelStarted(new LevelStartedEventArgs(
             gameSessionService.CurrentMapData.GetLevelName(),
-            GameSignals.ActiveLevelIndex,
-            LocalMapData.VictoryConditions.MoveLimit));
+            gameSessionService.ActiveLevelIndex,
+            moveLimit));
     }
 
     private void SubscribeToEvents()
     {
-        gridController.ActionTaken += OnActionTaken;
-        gridController.BoardUpdated += CheckVictoryConditions;
-        gridController.TileDestroyed += OnTileDestroyed;
+        boardEvents.ActionTaken += OnActionTaken;
+        boardEvents.BoardUpdated += CheckVictoryConditions;
+        boardEvents.TileDestroyed += OnTileDestroyed;
 
         debugToolsService?.RegisterLevelTarget(this);
     }
 
     private void OnTileDestroyed(TileData data)
     {
-        VictoryRules.RegisterTileDestroyed(VictoryConditions, data);
+        Objectives.RegisterTileDestroyed(data);
         OnVictoryConditionsUpdated?.Invoke();
     }
 
@@ -138,7 +138,7 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
         if (IsLevelEnded)
             return;
 
-        if (!VictoryRules.AreMet(VictoryConditions))
+        if (!Objectives.AreMet)
         {
             if (MovesRemaining <= 0)
                 HandleLoss();
@@ -187,17 +187,17 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
 
         IsLevelEnded = true;
 
-        int movesSpent = LocalMapData.VictoryConditions.MoveLimit + movesGranted - MovesRemaining;
+        int movesSpent = moveLimit + movesGranted - MovesRemaining;
         int totalEarnings = levelEarningsService.GetLevelEarnings(MovesRemaining).Total;
 
-        LevelEvents.RaiseLevelCompleted(new LevelCompletedEventArgs(
+        levelEvents.RaiseLevelCompleted(new LevelCompletedEventArgs(
             gameSessionService.CurrentMapData.GetLevelName(),
             MovesRemaining,
             movesSpent,
             totalEarnings,
             GameTimeInSeconds,
             gameSessionService.IsLevelCapReached,
-            GameSignals.ActiveLevelIndex));
+            gameSessionService.ActiveLevelIndex));
 
         OnLevelWon?.Invoke();
     }
@@ -209,7 +209,7 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
 
         IsLevelEnded = true;
 
-        LevelEvents.RaiseLevelFailed(new LevelFailedEventArgs(
+        levelEvents.RaiseLevelFailed(new LevelFailedEventArgs(
             gameSessionService.CurrentMapData.GetLevelName(),
             GameTimeInSeconds));
 

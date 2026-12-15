@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Editor utility to validate that GridController's gridData and gridViews stay in sync.
+/// Editor utility to validate that the board's tile data and views stay in sync.
 /// </summary>
 public static class BoardDataViewValidator
 {
@@ -19,7 +19,7 @@ public static class BoardDataViewValidator
             return;
         }
 
-        if (!Loader.IsGameScene())
+        if (!GameScenes.IsGameScene)
         {
             Debug.LogWarning("[BoardDataViewValidator] Active scene must be the game scene.");
             return;
@@ -32,10 +32,11 @@ public static class BoardDataViewValidator
             return;
         }
 
-        var data = gridController.GridDataForValidation;
-        var views = gridController.GridViewsForValidation;
-        int w = gridController.GridWidthForValidation;
-        int h = gridController.GridHeightForValidation;
+        var context = gridController.Board?.Context;
+        var data = context?.Data;
+        var views = context?.Views;
+        int w = context?.Width ?? 0;
+        int h = context?.Height ?? 0;
 
         if (data == null || views == null)
         {

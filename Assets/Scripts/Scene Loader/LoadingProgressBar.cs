@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 public class LoadingProgressBar : MonoBehaviour
 {
@@ -11,6 +12,13 @@ public class LoadingProgressBar : MonoBehaviour
     private int dotPhase;
     private string baseMessage = "Loading";
     private ILocalizationService localization;
+    private ISceneLoader sceneLoader;
+
+    [Inject]
+    public void Construct(ISceneLoader sceneLoader)
+    {
+        this.sceneLoader = sceneLoader;
+    }
 
     private void OnEnable()
     {
@@ -46,7 +54,7 @@ public class LoadingProgressBar : MonoBehaviour
 
     private void Update()
     {
-        float progress = Loader.GetLoadingProgress();
+        float progress = sceneLoader?.LoadingProgress ?? 0f;
         progressBar.fillAmount = Mathf.Clamp01(progress);
 
         timer += Time.deltaTime;

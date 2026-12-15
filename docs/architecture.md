@@ -22,6 +22,8 @@ Cold start
   -> PlayScene or MainMenu
 ```
 
+`SceneLoader` (`ISceneLoader`) runs every transition. `LoaderEntry` is the loader scene's scope: it creates the app-wide scope at cold start, fills the progress bar, and starts the pending load.
+
 In the Unity Editor, `EditorBootstrapper` forces Play Mode to start from `Loader` when the open scene is in the build list.
 
 ```mermaid
@@ -41,9 +43,10 @@ flowchart LR
 
 | Scope | Lifetime | Responsibilities |
 |-------|----------|------------------|
-| `BootstrapLifetimeScope` | `DontDestroyOnLoad` singleton | Save, economy, analytics and consent, audio, ads, localization, Unity Gaming Services, remote tunables |
+| `BootstrapLifetimeScope` | `DontDestroyOnLoad` singleton | Save, economy, analytics and consent, audio, ads, localization, Unity Gaming Services, remote tunables, scene loading, level events, level selection |
 | `MenuLifetimeScope` | Main menu scene | Menu presenters and views |
-| `GameLifetimeScope` | Play scene | Session, level earnings, continue, HUD, grid presenters, board wiring |
+| `GameLifetimeScope` | Play scene | Session, level rules, level earnings, continue, HUD presenters, board |
+| `LoaderEntry` | Loader scene | Progress bar, start of the pending load |
 
 Services register through VContainer with constructor / method injection.
 
@@ -69,12 +72,16 @@ Board mutations run through an async command queue:
 
 - `ICommand` / `CommandInvoker` serialize `ExecuteAsync` work; a failing command clears the queue so the board is released
 - Gameplay commands include `SwapCommand`, `DestroyCommand`, `GravityCommand`, `CreatePowerTileCommand`, and `StaggeredDestroyCommand`
-- `GridController` owns the board and input; `MatchResolver` runs the match cycle (gravity, matches, power tile creation, destruction) until the board is stable, then `BoardStateEvaluator` counts potential moves
+- `GridController` is the scene component: it builds the board from the level data and frames the camera
+- `BoardController` handles player actions (swaps, power triggers); `MatchResolver` runs the match cycle (gravity, matches, power tile creation, destruction) until the board is stable
+- Listeners use `IBoardEvents`, input and menus use `IBoardInput` and `IBoardState`, and commands and tile powers work on a `GridContext`
+- `DestroyCommand` and `StaggeredDestroyCommand` share `DestroyCommandBase`, which collects chain powers, clears the cells, and triggers the powers; each adds its own animation
 - Runs of three or more that share a tile (L, T, cross) form one match; runs that only touch are separate matches
 - Commands pace themselves through `IBoardTiming`, so Edit Mode tests run the real commands without animation waits, and a destroyed scene cancels the queue
 - Board size, obstacles, colors, and the move limit come from the level's `MapData`; `MapDataValidator` rejects layouts with cells that can never be refilled
 - Power tiles caught in a match queue their own destroy commands, which drain before gravity; a double tap or a power swap locks input, costs one move, and resolves the board once
-- Zero potential moves triggers shuffle-until-playable via `GridHelperMethods`; input stays locked until the shuffle's match cycle ends
+- `PotentialMoves` finds the moves left (power tiles and match-making swaps). With none, `BoardShuffler` rearranges the colors until the board is playable; input stays locked until the shuffle's match cycle ends
+- `LevelObjectives` holds what is left to clear in an attempt; `MapData` assets are only read
 
 ## Ads
 
@@ -99,7 +106,7 @@ Editor builds and debug builds with simulation switched on simulate banner, inte
 ```text
 LevelEarningsService (game-scoped, ephemeral)
   -> computes attempt earnings on win
-  -> LevelEvents.OnLevelCompleted
+  -> ILevelEvents.LevelCompleted
 EconomyService (bootstrap singleton)
   -> AddCoins on win / TrySpendCoins on purchases
   -> SaveService.Save()
@@ -122,16 +129,16 @@ Continue is once per attempt, paid with coins or by watching a rewarded ad.
 
 | Hook | Entry point |
 |------|-------------|
-| Level start / complete / fail | `LevelEvents` → `AnalyticsService` |
-| Coins earned | `LevelEvents.OnLevelCompleted` → `EconomyService.AddCoins` |
+| Level start / complete / fail | `ILevelEvents` → `AnalyticsService` |
+| Coins earned | `ILevelEvents.LevelCompleted` → `EconomyService.AddCoins` |
 | Coins spent | `EconomyService.TrySpendCoins` → `OnCoinsSpent` → `coins_spent` |
 | Lose continue | `LosePresenter` → `LevelContinueService` → `EconomyService` or `AdsService.ShowRewardedAdAsync` → `LevelManager.GrantExtraMoves` |
-| Interstitial gate | `WinPresenter` → `ITunables.InterstitialsEnabled` → `Loader.ShowInterstitialThenContinue` |
+| Interstitial gate | `WinPresenter` → `ITunables.InterstitialsEnabled` → `ISceneLoader.ShowInterstitialThenContinue` |
 | Banner | `MainMenuPresenter` shows; `LevelSelectPresenter` and interstitial show hide |
 
 ## Remote tunables
 
-`ITunables` exposes four values: continue coin cost, continue extra moves, an interstitial on/off flag, and the level 1 move limit. `UgsTunables` starts from the last cached payload (`tunables_cache.json`, atomic write) or the defaults in `TunableValues`, then fetches Unity Remote Config in the background once `UgsInitializer.EnsureSignedInAsync` completes. Each key is read independently: a missing, wrongly typed, or out-of-range value keeps its previous value. A fetch replaces the live values, which scoped consumers read when a level scene loads (`GameLifetimeScope` builds the continue offer from a copy of the offer asset, `LevelManager` applies the level 1 limit to its level data copy), so a level attempt never changes mid-play.
+`ITunables` exposes four values: continue coin cost, continue extra moves, an interstitial on/off flag, and the level 1 move limit. `UgsTunables` starts from the last cached payload (`tunables_cache.json`, atomic write) or the defaults in `TunableValues`, then fetches Unity Remote Config in the background once `UgsInitializer.EnsureSignedInAsync` completes. Each key is read independently: a missing, wrongly typed, or out-of-range value keeps its previous value. A fetch replaces the live values, which scoped consumers read when a level scene loads (`GameLifetimeScope` builds the continue offer from a copy of the offer asset, `LevelManager` applies the level 1 limit to the attempt's move count), so a level attempt never changes mid-play.
 
 ## Localization
 

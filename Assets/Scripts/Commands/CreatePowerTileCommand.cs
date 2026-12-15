@@ -8,28 +8,22 @@ using Cysharp.Threading.Tasks;
 public class CreatePowerTileCommand : ICommand
 {
     private readonly List<List<Vector2Int>> matchGroups;
-    private readonly TileData[,] gridData;
-    private readonly TileView[,] gridViews;
-    private readonly Func<List<Vector2Int>, TileData[,], MatchShape> determineShape;
-    private readonly Func<Vector2Int, TileType, TilePower, TileData> createData;
+    private readonly GridContext context;
+    private readonly MatchFinder matchFinder;
+    private readonly Action<TileData> onCreated;
     private readonly Vector2Int? lastMovedTilePosition;
-    private readonly IBoardTiming timing;
 
     public CreatePowerTileCommand(
         List<List<Vector2Int>> matchGroups,
-        TileData[,] gridData,
-        TileView[,] gridViews,
-        Func<List<Vector2Int>, TileData[,], MatchShape> determineShape,
-        Func<Vector2Int, TileType, TilePower, TileData> createData,
-        IBoardTiming timing,
+        GridContext context,
+        MatchFinder matchFinder,
+        Action<TileData> onCreated,
         Vector2Int? lastMovedTilePosition = null)
     {
         this.matchGroups = matchGroups;
-        this.gridData = gridData;
-        this.gridViews = gridViews;
-        this.determineShape = determineShape;
-        this.createData = createData;
-        this.timing = timing;
+        this.context = context;
+        this.matchFinder = matchFinder;
+        this.onCreated = onCreated;
         this.lastMovedTilePosition = lastMovedTilePosition;
     }
 
@@ -37,13 +31,13 @@ public class CreatePowerTileCommand : ICommand
     {
         foreach (var group in matchGroups)
         {
-            MatchShape shape = determineShape(group, gridData);
+            MatchShape shape = matchFinder.DetermineMatchShape(group, context.Data);
 
             if (shape == MatchShape.None)
                 continue;
 
             Vector2Int origin = DeterminePowerTilePosition(group);
-            TileData baseData = gridData[origin.x, origin.y];
+            TileData baseData = context.Data[origin.x, origin.y];
 
             if (baseData == null)
                 continue;
@@ -53,17 +47,18 @@ public class CreatePowerTileCommand : ICommand
             if (power == TilePower.None)
                 continue;
 
-            TileData newData = createData(origin, baseData.Type, power);
-            gridData[origin.x, origin.y] = newData;
+            var newData = new TileData(baseData.Type, origin, power);
+            onCreated(newData);
+            context.Data[origin.x, origin.y] = newData;
 
-            if (gridViews[origin.x, origin.y] != null)
+            if (context.Views[origin.x, origin.y] != null)
             {
-                gridViews[origin.x, origin.y].Init(newData);
-                gridViews[origin.x, origin.y].transform.DOPunchScale(Vector3.one * 0.25f, 0.2f);
+                context.Views[origin.x, origin.y].Init(newData);
+                context.Views[origin.x, origin.y].transform.DOPunchScale(Vector3.one * 0.25f, 0.2f);
             }
         }
 
-        await timing.NextFrameAsync(cancellationToken);
+        await context.Timing.NextFrameAsync(cancellationToken);
     }
 
     public static TilePower PowerForShape(MatchShape shape)

@@ -74,13 +74,15 @@ public class BoardHarness : IDisposable
         }
 
         Invoker = new CommandInvoker(cancellation.Token);
-        Context = new GridContext(Data, Views, Width, Height, pool, Invoker, Destroyed.Add, new InstantBoardTiming());
-        Resolver = new MatchResolver(Context, new MatchFinder(Width, Height), pos => new Vector2(pos.x, pos.y),
-            () => RefillTypes[refillCount++ % RefillTypes.Length]);
+        Context = new GridContext(Data, Views, pool, Invoker, new InstantBoardTiming(), pos => new Vector2(pos.x, pos.y));
+        Context.TileDestroyed += Destroyed.Add;
+        Resolver = new MatchResolver(Context, new MatchFinder(Width, Height), NextRefillType);
         Resolver.PowerTileCreated += CreatedPowerTiles.Add;
     }
 
     public CancellationToken Token => cancellation.Token;
+
+    public TileType NextRefillType() => RefillTypes[refillCount++ % RefillTypes.Length];
 
     public void Cancel() => cancellation.Cancel();
 

@@ -3,47 +3,40 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Cysharp.Threading.Tasks;
 
-public static class Loader
+public class SceneLoader : ISceneLoader
 {
-    public enum GameScene
-    {
-        Empty,
-        MainMenu,
-        Loader,
-        PlayScene
-    }
+    private AsyncOperation loadingAsyncOperation;
+    private bool isLoading;
+    private GameScene? targetScene;
+    private IAdsService pendingAdService;
 
-    private static AsyncOperation loadingAsyncOperation;
-    private static bool isLoading;
-    private static GameScene? targetScene;
-    private static IAdsService pendingAdService;
+    public float LoadingProgress => loadingAsyncOperation?.progress ?? 1f;
 
 #if UNITY_EDITOR
-    private static string editorStartingScene => EditorBootstrapper.CurrentSceneName;
+    private static string EditorStartingScene => EditorBootstrapper.CurrentSceneName;
 #endif
 
-    public static void Load(GameScene nextScene, float delay = 0f)
+    public void Load(GameScene nextScene)
     {
         if (isLoading)
             return;
 
         targetScene = nextScene;
-        GameSignals.ResetSessionLoaded();
 
         SceneManager.LoadScene(GameScene.Loader.ToString(), LoadSceneMode.Single);
     }
 
-    internal static void ContinueFromLoader()
+    public void ContinueFromLoaderScene()
     {
         ContinueLoadFromLoaderWithOptionalAdAsync().Forget();
     }
 
-    public static void Restart()
+    public void Restart()
     {
-        Load(GetCurrentScene(), 0.1f);
+        Load(GameScenes.Current);
     }
 
-    public static void ShowInterstitialThenContinue(IAdsService adsService, GameScene nextScene)
+    public void ShowInterstitialThenContinue(IAdsService adsService, GameScene nextScene)
     {
         if (isLoading)
             return;
@@ -52,7 +45,7 @@ public static class Loader
         Load(nextScene);
     }
 
-    private static async UniTask LoadSceneAsync(GameScene targetScene, float delay)
+    private async UniTask LoadSceneAsync(GameScene targetScene, float delay)
     {
         string targetName = targetScene.ToString();
         isLoading = true;
@@ -118,12 +111,12 @@ public static class Loader
     }
 #endif
 
-    private static async UniTask ContinueLoadFromLoaderWithOptionalAdAsync()
+    private async UniTask ContinueLoadFromLoaderWithOptionalAdAsync()
     {
 #if UNITY_EDITOR
         if (!targetScene.HasValue)
         {
-            if (!Enum.TryParse(editorStartingScene, out GameScene parsed))
+            if (!Enum.TryParse(EditorStartingScene, out GameScene parsed))
                 parsed = GameScene.MainMenu;
             targetScene = parsed == GameScene.Loader ? GameScene.MainMenu : parsed;
         }
@@ -171,17 +164,4 @@ public static class Loader
         // Ensure the loader scene is visible for at least half a second
         await LoadSceneAsync(targetScene.Value, 0.5f);
     }
-
-    public static GameScene GetCurrentScene()
-    {
-        if (Enum.TryParse(SceneManager.GetActiveScene().name, out GameScene result))
-            return result;
-        return default;
-    }
-
-    public static float GetLoadingProgress() =>
-        loadingAsyncOperation?.progress ?? 1f;
-
-    public static bool IsGameScene() =>
-        GetCurrentScene() != GameScene.Empty && GetCurrentScene() > GameScene.Loader;
 }

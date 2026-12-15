@@ -1,4 +1,6 @@
+using System;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 public static class LevelBuilder
 {
@@ -43,7 +45,7 @@ public static class LevelBuilder
         TileView[,] gridViews,
         TilePoolManager tilePoolManager,
         Transform parent,
-        IGridController gridController)
+        Func<Vector2Int, Vector2> gridToUIPos)
     {
         int width = grid.GetLength(0);
         int height = grid.GetLength(1);
@@ -61,7 +63,7 @@ public static class LevelBuilder
 
                 RectTransform rect = view.GetComponent<RectTransform>();
                 rect.localScale = Vector3.one;
-                rect.anchoredPosition = gridController.GridToUIPos(new Vector2Int(x, y));
+                rect.anchoredPosition = gridToUIPos(new Vector2Int(x, y));
 
                 view.Init(data);
                 view.gameObject.name = $"Tile_{x}_{y}";
@@ -70,15 +72,15 @@ public static class LevelBuilder
         }
     }
 
-    public static void SpawnGridFrames(int width, int height, RectTransform framePrefab, Transform parent, IGridController gridController)
+    public static void SpawnGridFrames(int width, int height, RectTransform framePrefab, Transform parent, Func<Vector2Int, Vector2> gridToUIPos)
     {
         for (int x = 0; x < width; x++)
         {
             for (int y = 0; y < height; y++)
             {
-                RectTransform rect = GameObject.Instantiate(framePrefab, Vector3.zero, Quaternion.identity, parent);
+                RectTransform rect = Object.Instantiate(framePrefab, Vector3.zero, Quaternion.identity, parent);
                 rect.localScale = Vector3.one;
-                rect.anchoredPosition = gridController.GridToUIPos(new Vector2Int(x, y));
+                rect.anchoredPosition = gridToUIPos(new Vector2Int(x, y));
             }
         }
     }

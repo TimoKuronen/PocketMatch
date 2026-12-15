@@ -8,15 +8,21 @@ using VContainer;
 public class GameSessionService : IGameSessionService, IDisposable
 {
     private ISaveService saveService;
+    private ILevelRequest levelRequest;
     private AsyncOperationHandle<MapData>? currentHandle;
     private int totalLevels;
 
     public MapData CurrentMapData { get; private set; }
+    public int ActiveLevelIndex { get; private set; } = -1;
     public bool IsLevelCapReached { get; private set; }
+    public bool IsSessionLoaded { get; private set; }
+
+    public event Action SessionLoaded;
 
     [Inject]
-    public void Construct(ISaveService saveService)
+    public void Construct(ISaveService saveService, ILevelRequest levelRequest)
     {
+        this.levelRequest = levelRequest;
         this.saveService = saveService;
         InitializeAsync().Forget();
     }
@@ -49,8 +55,7 @@ public class GameSessionService : IGameSessionService, IDisposable
             currentHandle = null;
         }
 
-        int levelIndex = GameSignals.ResolveLevelIndex(saveService.PlayerData.nextLevelIndex);
-        GameSignals.ConsumePendingLevelIndex();
+        int levelIndex = levelRequest.Consume() ?? saveService.PlayerData.nextLevelIndex;
 
         string address = LevelCatalog.GetAddress(levelIndex);
 
@@ -63,8 +68,9 @@ public class GameSessionService : IGameSessionService, IDisposable
 
             int levelNumber = levelIndex + 1;
             IsLevelCapReached = levelNumber >= totalLevels;
-            GameSignals.SetActiveLevelIndex(levelIndex);
-            GameSignals.MarkSessionLoaded();
+            ActiveLevelIndex = levelIndex;
+            IsSessionLoaded = true;
+            SessionLoaded?.Invoke();
         }
         catch (Exception e)
         {

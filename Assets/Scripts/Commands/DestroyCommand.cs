@@ -1,120 +1,31 @@
-using DG.Tweening;
-using System;
 using System.Collections.Generic;
-using UnityEngine;
 using System.Threading;
+using UnityEngine;
 using Cysharp.Threading.Tasks;
 
-/// <summary>
-/// Destroys matched tiles: collect chain powers, animate shrink, clear grid data, then trigger powers.
-/// </summary>
-public class DestroyCommand : ICommand
+/// <summary>Destroys all tiles at once.</summary>
+public class DestroyCommand : DestroyCommandBase
 {
-    private readonly List<Vector2Int> matchPositions;
-    private readonly TileView[,] gridViews;
-    private readonly TileData[,] gridData;
-    private readonly TilePoolManager pool;
-    private readonly Action<TileData> TileDestroyed;
-    private readonly Action onDestroyBatch;
-    private readonly GridContext context;
+    private const float MatchDuration = 0.2f;
+    private const float PowerDuration = 0.4f;
 
-    private float destroyDuration = 0.2f;
+    private readonly IReadOnlyList<Vector2Int> positions;
+    private readonly float duration;
 
-    public DestroyCommand(
-        List<Vector2Int> positions,
-        TileView[,] views,
-        TileData[,] data,
-        TilePoolManager pool,
-        Action<TileData> onDestroy,
-        GridContext context,
-        bool isFromPowerTile = false,
-        Action onDestroyBatch = null)
+    public DestroyCommand(IReadOnlyList<Vector2Int> positions, GridContext context, bool isFromPowerTile = false)
+        : base(context)
     {
-        matchPositions = positions;
-        gridViews = views;
-        gridData = data;
-        this.pool = pool;
-        TileDestroyed = onDestroy;
-        this.context = context;
-        this.onDestroyBatch = onDestroyBatch;
-        
-        // Double duration if this destruction is from a power tile activation
-        destroyDuration = isFromPowerTile ? 0.4f : 0.2f;
+        this.positions = positions;
+        duration = isFromPowerTile ? PowerDuration : MatchDuration;
     }
 
-    public async UniTask ExecuteAsync(CancellationToken cancellationToken)
+    protected override IReadOnlyList<Vector2Int> Positions => positions;
+
+    protected override async UniTask AnimateAsync(HashSet<Vector2Int> cleared, CancellationToken cancellationToken)
     {
-        var powersToTrigger = new List<TileData>();
-        var powerWorldPositions = new Dictionary<TileData, Vector3>();
-        var positionsToVisuallyDestroy = new HashSet<Vector2Int>();
+        foreach (var pos in cleared)
+            Shrink(pos, duration);
 
-        foreach (var pos in matchPositions)
-        {
-            var data = gridData[pos.x, pos.y];
-            if (data != null &&
-                data.State != TileState.Blocked &&
-                data.State != TileState.Destroyable &&
-                data.Power != TilePower.None)
-            {
-                powersToTrigger.Add(data);
-                // Capture world position while view still exists
-                powerWorldPositions[data] = context.GetWorldPosition(pos);
-            }
-
-            // Decide whether this tile will actually be cleared from the grid.
-            if (GridHelperMethods.IsCleared(data))
-                positionsToVisuallyDestroy.Add(pos);
-        }
-
-        if (positionsToVisuallyDestroy.Count > 0)
-            onDestroyBatch?.Invoke();
-
-        foreach (var pos in matchPositions)
-        {
-            var view = gridViews[pos.x, pos.y];
-            if (view != null && positionsToVisuallyDestroy.Contains(pos))
-            {
-                view.transform.DOKill();
-                view.transform.DOScale(Vector3.zero, destroyDuration).SetEase(Ease.InBack);
-            }
-        }
-
-        await context.Timing.DelayAsync(destroyDuration, cancellationToken);
-
-        foreach (var pos in matchPositions)
-        {
-            var view = gridViews[pos.x, pos.y];
-            var data = gridData[pos.x, pos.y];
-
-            // Blocked, empty, and still-alive destroyable tiles are not cleared and must not count as destroyed.
-            if (!GridHelperMethods.IsCleared(data))
-                continue;
-
-            TileDestroyed?.Invoke(data);
-            gridData[pos.x, pos.y] = GridHelperMethods.CreateEmptyTile(pos);
-
-            // Release the visual
-            if (view != null)
-            {
-                pool.Release(view);
-                gridViews[pos.x, pos.y] = null;
-            }
-        }
-
-        if (powersToTrigger.Count > 0)
-        {
-            foreach (var tile in powersToTrigger)
-            {
-                // Use cached world position if available (view was destroyed)
-                if (powerWorldPositions.TryGetValue(tile, out Vector3 cachedWorldPos))
-                {
-                    context.TriggerPower(tile, TileType.None, cachedWorldPos);
-                }
-                else
-                {
-                    context.TriggerPower(tile, TileType.None);
-                }
-            }
-        }
+        await context.Timing.DelayAsync(duration, cancellationToken);
     }
 }

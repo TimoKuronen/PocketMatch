@@ -8,18 +8,17 @@ public class ShuffleMatchCountTest
     [TestCase(5, 0)]
     [TestCase(5, 1)]
     [TestCase(5, 4)]
-    public void ShuffleTypesUntilPlayable_LeavesNoMatchesAndAtLeastOneMove(int size, int seed)
+    public void ShuffleUntilPlayable_LeavesNoMatchesAndAtLeastOneMove(int size, int seed)
     {
         TileData[,] grid = CreateTestGrid(size, size);
         MatchFinder matchFinder = new MatchFinder(size, size);
         System.Random rng = new System.Random(seed);
 
-        bool success = GridHelperMethods.ShuffleTypesUntilPlayable(
-            grid, size, size, matchFinder, rng, maxAttempts: 200);
+        bool success = BoardGenerator.ShuffleUntilPlayable(grid, matchFinder, rng, maxAttempts: 200);
 
         Assert.IsTrue(success, "Shuffle should succeed within max attempts");
         Assert.AreEqual(0, matchFinder.GetMatchGroups(grid).Count, "No matches after shuffle");
-        Assert.IsTrue(GridHelperMethods.HasPotentialMoves(grid, size, size), "At least one potential move after shuffle");
+        Assert.IsTrue(PotentialMoves.Exists(grid), "At least one potential move after shuffle");
     }
 
     private TileData[,] CreateTestGrid(int width, int height)

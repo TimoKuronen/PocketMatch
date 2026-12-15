@@ -6,22 +6,13 @@ using System;
 /// </summary>
 public static class BoardDebugHooks
 {
-    public static event Action<GridController, TileData[,]> BoardInitialized;
-    public static event Action<GridController, TileData[,]> BoardUpdated;
-    public static event Action<GridController, TileData[,]> BoardShuffled;
+    public static event Action<BoardController> BoardInitialized;
+    public static event Action<BoardController> BoardUpdated;
+    public static event Action<BoardController> BoardShuffled;
 
-    public static void NotifyBoardInitialized(GridController controller, TileData[,] data)
-    {
-        BoardInitialized?.Invoke(controller, data);
-    }
+    public static void NotifyBoardInitialized(BoardController board) => BoardInitialized?.Invoke(board);
 
-    public static void NotifyBoardUpdated(GridController controller, TileData[,] data)
-    {
-        BoardUpdated?.Invoke(controller, data);
-    }
+    public static void NotifyBoardUpdated(BoardController board) => BoardUpdated?.Invoke(board);
 
-    public static void NotifyBoardShuffled(GridController controller, TileData[,] data)
-    {
-        BoardShuffled?.Invoke(controller, data);
-    }
+    public static void NotifyBoardShuffled(BoardController board) => BoardShuffled?.Invoke(board);
 }

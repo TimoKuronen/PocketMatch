@@ -4,8 +4,9 @@ public interface ILevelManager
 {
     int MovesRemaining { get; }
     bool IsLevelEnded { get; }
-    MapData LocalMapData { get; }
-    VictoryConditions VictoryConditions { get; }
+    /// <summary>Null until the level has loaded.</summary>
+    LevelObjectives Objectives { get; }
+    event Action LevelLoaded;
     event Action OnVictoryConditionsUpdated;
     event Action OnLevelWon;
     event Action OnLevelLost;

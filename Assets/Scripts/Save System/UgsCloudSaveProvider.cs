@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using Unity.Services.CloudSave;
 using UnityEngine;
 
@@ -21,19 +21,19 @@ public sealed class UgsCloudSaveProvider : ICloudSaveProvider
 
     public bool IsEnabled => true;
 
-    public async Task InitializeAsync()
+    public async UniTask InitializeAsync()
     {
         if (!await ugs.EnsureSignedInAsync())
             throw new InvalidOperationException("Unity Gaming Services sign-in failed.");
     }
 
-    public async Task UploadAsync(PlayerData data)
+    public async UniTask UploadAsync(PlayerData data)
     {
         var item = new Dictionary<string, object> { [SaveKey] = JsonUtility.ToJson(data) };
         await CloudSaveService.Instance.Data.Player.SaveAsync(item);
     }
 
-    public async Task<PlayerData> DownloadAsync()
+    public async UniTask<PlayerData> DownloadAsync()
     {
         var items = await CloudSaveService.Instance.Data.Player.LoadAsync(new HashSet<string> { SaveKey });
         if (!items.TryGetValue(SaveKey, out var item))

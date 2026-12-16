@@ -1,5 +1,5 @@
 using System;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 
 /// <summary>
 /// Local encrypted persistence for <see cref="PlayerData"/> with optional sync through <see cref="ICloudSaveProvider"/>.
@@ -23,5 +23,5 @@ public interface ISaveService
     void ResetToDefaults();
 
     /// <summary>Initializes the cloud provider and attempts a download when the device is online.</summary>
-    Task InitializeCloudAsync();
+    UniTask InitializeCloudAsync();
 }

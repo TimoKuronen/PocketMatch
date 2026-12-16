@@ -30,8 +30,7 @@ public class AnalyticsService : IAnalyticsService, IStartable, IDisposable
 
     private static string CachePath => Path.Combine(Application.persistentDataPath, CacheFile);
 
-    [Inject]
-    public void Construct(ISaveService saveService, IEconomyService economyService, IAnalyticsTransport transport, ILevelEvents levelEvents)
+    public AnalyticsService(ISaveService saveService, IEconomyService economyService, IAnalyticsTransport transport, ILevelEvents levelEvents)
     {
         this.levelEvents = levelEvents;
         this.saveService = saveService;
@@ -48,7 +47,7 @@ public class AnalyticsService : IAnalyticsService, IStartable, IDisposable
         levelEvents.LevelStarted += OnLevelStarted;
         levelEvents.LevelCompleted += OnLevelCompleted;
         levelEvents.LevelFailed += OnLevelFailed;
-        economyService.OnCoinsSpent += OnCoinsSpent;
+        economyService.CoinsSpent += OnCoinsSpent;
     }
 
     public void Dispose()
@@ -56,7 +55,7 @@ public class AnalyticsService : IAnalyticsService, IStartable, IDisposable
         levelEvents.LevelStarted -= OnLevelStarted;
         levelEvents.LevelCompleted -= OnLevelCompleted;
         levelEvents.LevelFailed -= OnLevelFailed;
-        economyService.OnCoinsSpent -= OnCoinsSpent;
+        economyService.CoinsSpent -= OnCoinsSpent;
         transport.EnabledChanged -= OnTransportEnabledChanged;
 
         if (!active)

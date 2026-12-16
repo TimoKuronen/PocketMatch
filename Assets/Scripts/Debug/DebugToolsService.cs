@@ -15,7 +15,6 @@ public sealed class DebugToolsService : IDebugToolsService, IStartable, IDisposa
     private readonly DebugContext context;
     private IDebugLevelTarget levelTarget;
 
-    [Inject]
     public DebugToolsService(
         ISaveService saveService,
         IEconomyService economyService,

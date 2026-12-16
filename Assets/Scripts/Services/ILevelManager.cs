@@ -7,9 +7,9 @@ public interface ILevelManager
     /// <summary>Null until the level has loaded.</summary>
     LevelObjectives Objectives { get; }
     event Action LevelLoaded;
-    event Action OnVictoryConditionsUpdated;
-    event Action OnLevelWon;
-    event Action OnLevelLost;
-    event Action OnLevelContinued;
+    event Action VictoryConditionsUpdated;
+    event Action LevelWon;
+    event Action LevelLost;
+    event Action LevelContinued;
     void GrantExtraMoves(int count);
 }

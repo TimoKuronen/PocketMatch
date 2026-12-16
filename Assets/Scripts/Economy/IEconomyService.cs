@@ -9,8 +9,8 @@ public interface IEconomyService
     void AddCoins(int amount, string source);
     void SetBalance(int balance);
 
-    event Action<int> OnBalanceChanged;
-    event Action<CoinsSpentEventArgs> OnCoinsSpent;
+    event Action<int> BalanceChanged;
+    event Action<CoinsSpentEventArgs> CoinsSpent;
 }
 
 public class CoinsSpentEventArgs : EventArgs

@@ -6,7 +6,7 @@ public class DestroyableTileData : TileData, IDamageableTile
     public int HitPoints { get; private set; }
     public bool IsDestroyed => HitPoints <= 0;
 
-    public event Action<int> OnTakeDamage;
+    public event Action<int> DamageTaken;
 
     public DestroyableTileData(Vector2Int pos, int initialHP) : base(TileType.Red, pos)
     {
@@ -17,6 +17,6 @@ public class DestroyableTileData : TileData, IDamageableTile
     public void TakeDamage(int amount)
     {
         HitPoints -= amount;
-        OnTakeDamage?.Invoke(HitPoints);
+        DamageTaken?.Invoke(HitPoints);
     }
 }

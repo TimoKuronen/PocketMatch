@@ -130,7 +130,7 @@ public class SceneLoader : ISceneLoader
         if (pendingAdService != null)
         {
 #if UNITY_EDITOR
-            // AdsService simulates completion in the Editor, so there is nothing to wait for.
+            // The simulated ads service completes in the Editor, so there is nothing to wait for.
             pendingAdService.ShowInterstitialAd();
 #else
             const float waitInitTimeout = 3f;
@@ -146,7 +146,7 @@ public class SceneLoader : ISceneLoader
 
             bool canShow = adService.IsInitialized && adService.InterstitialAdReady;
 
-            // Also called when no ad can show, so AdsService logs the reason and requests a load.
+            // Also called when no ad can show, so the ads service logs the reason and requests a load.
             adService.ShowInterstitialAd();
 
             if (canShow)

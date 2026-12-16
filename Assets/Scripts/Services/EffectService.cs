@@ -13,13 +13,12 @@ public class EffectService : IEffectService, IStartable, IDisposable
     private readonly Dictionary<string, ObjectPool<GameObject>> pools = new();
     private readonly Dictionary<string, AsyncOperationHandle<GameObject>> handles = new();
     private readonly Dictionary<string, Vector3> baseScales = new();
-    private Transform canvas;
+    private readonly Transform canvas;
     private const int DefaultSize = 10;
 
-    [Inject]
-    public void Construct()
+    public EffectService(VfxCanvasRoot vfxCanvas)
     {
-        canvas = GameObject.Find("VFXCanvas").transform;
+        canvas = vfxCanvas.Root;
     }
 
     public void Start()

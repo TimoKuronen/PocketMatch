@@ -10,10 +10,9 @@ public class EconomyService : IEconomyService, IStartable, IDisposable
 
     public int Balance => saveService.PlayerData.coins;
 
-    public event Action<int> OnBalanceChanged;
-    public event Action<CoinsSpentEventArgs> OnCoinsSpent;
+    public event Action<int> BalanceChanged;
+    public event Action<CoinsSpentEventArgs> CoinsSpent;
 
-    [Inject]
     public EconomyService(ISaveService saveService, ILevelEvents levelEvents)
     {
         this.levelEvents = levelEvents;
@@ -28,7 +27,7 @@ public class EconomyService : IEconomyService, IStartable, IDisposable
 
     private void OnPlayerDataReplaced()
     {
-        OnBalanceChanged?.Invoke(Balance);
+        BalanceChanged?.Invoke(Balance);
     }
 
     private void OnLevelCompleted(object sender, LevelCompletedEventArgs e)
@@ -58,8 +57,8 @@ public class EconomyService : IEconomyService, IStartable, IDisposable
         newBalance = saveService.PlayerData.coins;
         saveService.Save();
 
-        OnCoinsSpent?.Invoke(new CoinsSpentEventArgs(amount, reason));
-        OnBalanceChanged?.Invoke(newBalance);
+        CoinsSpent?.Invoke(new CoinsSpentEventArgs(amount, reason));
+        BalanceChanged?.Invoke(newBalance);
         return true;
     }
 
@@ -70,14 +69,14 @@ public class EconomyService : IEconomyService, IStartable, IDisposable
 
         saveService.PlayerData.coins += amount;
         saveService.Save();
-        OnBalanceChanged?.Invoke(saveService.PlayerData.coins);
+        BalanceChanged?.Invoke(saveService.PlayerData.coins);
     }
 
     public void SetBalance(int balance)
     {
         saveService.PlayerData.coins = Mathf.Max(0, balance);
         saveService.Save();
-        OnBalanceChanged?.Invoke(saveService.PlayerData.coins);
+        BalanceChanged?.Invoke(saveService.PlayerData.coins);
     }
 
     public void Dispose()

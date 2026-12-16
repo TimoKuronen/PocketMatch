@@ -12,6 +12,6 @@ public interface IMenu
     void Close();
     bool CanOpen();
 
-    event Action OnMenuOpened;
-    event Action OnMenuClosed;
+    event Action MenuOpened;
+    event Action MenuClosed;
 }

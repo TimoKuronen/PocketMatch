@@ -29,7 +29,7 @@ public sealed class RewardedAdController : IDisposable
     private bool lastLoadWasNoFill;
     private string lastError = "none";
 
-    public bool IsAvailable => AdsDebugConfig.IsSimulating || (isSdkReady() && rewardedAd != null);
+    public bool IsAvailable => isSdkReady() && rewardedAd != null;
 
     public RewardedAdController(
         string adUnitId,
@@ -75,9 +75,6 @@ public sealed class RewardedAdController : IDisposable
 
     public UniTask<RewardedAdResult> ShowAsync(CancellationToken cancellationToken)
     {
-        if (AdsDebugConfig.IsSimulating)
-            return ShowSimulatedAsync(cancellationToken);
-
         if (pendingShow != null)
         {
             log.Warn("Rewarded show ignored: one is already showing.");
@@ -104,22 +101,6 @@ public sealed class RewardedAdController : IDisposable
 
         rewardedAd.ShowAd();
         return pendingShow.Task.AttachExternalCancellation(cancellationToken);
-    }
-
-    private async UniTask<RewardedAdResult> ShowSimulatedAsync(CancellationToken cancellationToken)
-    {
-        var result = AdsDebugConfig.SimulatedRewardedResult;
-        log.Verbose($"Simulating rewarded result: {result}.");
-
-        // Short pause so the "ad is playing" window exists like a real show.
-        await UniTask.Delay(TimeSpan.FromSeconds(1), DelayType.Realtime, cancellationToken: cancellationToken);
-
-        if (result == RewardedAdResult.Unavailable)
-            LogSkipped("simulated");
-        else
-            analytics.Watched(AdFormat, PlacementName, result == RewardedAdResult.Rewarded ? "simulated_rewarded" : "simulated_dismissed");
-
-        return result;
     }
 
     private void Load()

@@ -48,21 +48,23 @@ flowchart LR
 | `GameLifetimeScope` | Play scene | Session, level rules, level earnings, continue, HUD presenters, board |
 | `LoaderEntry` | Loader scene | Progress bar, start of the pending load |
 
-Services register through VContainer with constructor / method injection.
+Services register through VContainer with constructor injection; scene components receive their dependencies through an `[Inject]` method.
 
 ## Core services
 
 | Service | Responsibility |
 |---------|----------------|
-| `SaveService` | Obfuscated local save (`save.dat`, AES through `SaveCrypto`), progression updates, cloud sync through `ICloudSaveProvider` |
+| `SaveService` | Obfuscated local save (`save.dat`, AES through `SaveCrypto`) and cloud sync through `ICloudSaveProvider` |
+| `LevelProgressService` | Advances the unlocked level when the frontier level is won, then saves; replays and the level cap leave it unchanged |
 | `EconomyService` | Wallet ledger (`PlayerData.coins`), spend/add, save trigger, balance events |
 | `LevelEarningsService` | Per-attempt earnings from gameplay (power tiles, unused-move bonus) |
 | `LevelContinueService` | Lose-menu continue gate (once per attempt); applies `ShopOffer` rewards |
 | `AnalyticsService` | Maps level and economy events to analytics names; queues and delivers them through `IAnalyticsTransport` (`UgsAnalyticsTransport`, gated by `IAnalyticsConsent`) |
 | `UgsInitializer` | Initializes Unity Gaming Services once, with the development or production environment |
-| `AdsService` | `IAdsService` facade over per-format controllers (banner, interstitial, rewarded), SDK init, and a retry policy shared by the banner, interstitial, and rewarded controllers |
+| `AdsService` | LevelPlay `IAdsService` facade over per-format controllers (banner, interstitial, rewarded), SDK init, and a retry policy shared by the banner, interstitial, and rewarded controllers |
+| `SimulatedAdsService` | `IAdsService` that produces ad outcomes locally; Editor and development builds only |
 | `AudioService` | Cue-based SFX |
-| `EffectService` | VFX pooling / playback |
+| `EffectService` | VFX pooling and playback under the canvas marked by `VfxCanvasRoot` |
 
 Optional SDK and save configuration load from gitignored files under `Assets/StreamingAssets/`.
 
@@ -91,7 +93,7 @@ Board mutations run through an async command queue:
 | Interstitial | Loader transitions | Tried when leaving the win screen, to the next level or the main menu |
 | Rewarded | Lose menu continue | Opt-in; extra moves granted only on a confirmed reward. One continue (coins or ad) per attempt; repeat taps while the ad is up are ignored |
 
-Editor builds and debug builds with simulation switched on simulate banner, interstitial, and rewarded outcomes without the network; the rewarded outcome is selectable. Debug builds also expose an ads report that checks the local configuration and lists per-format load state and the last load error. Device builds initialize LevelPlay when local ad configuration is present, waiting for a network connection if the device starts offline. A banner that finishes loading after it was hidden stays hidden. The rewarded unit is optional there: without it the ad continue stays unavailable on device. Ad failure paths (including rewarded no-fill) log a warning and continue scene flow, and the Loader waits for ads with timeouts so they never block loading; a failed rewarded show turns the ad option off for that lose screen.
+Editor builds and debug builds register `DebugAdsService`, which routes each call to `SimulatedAdsService` while simulation is on (always in the Editor) and to `AdsService` otherwise; simulated banner, interstitial, and rewarded outcomes need no network, and the rewarded outcome is selectable. Release builds register `AdsService` alone, so the ad controllers carry no simulation branches. Debug builds also expose an ads report that checks the local configuration and lists per-format load state and the last load error. Device builds initialize LevelPlay when local ad configuration is present, waiting for a network connection if the device starts offline. A banner that finishes loading after it was hidden stays hidden. The rewarded unit is optional there: without it the ad continue stays unavailable on device. Ad failure paths (including rewarded no-fill) log a warning and continue scene flow, and the Loader waits for ads with timeouts so they never block loading; a failed rewarded show turns the ad option off for that lose screen.
 
 ## Save
 
@@ -100,6 +102,12 @@ Editor builds and debug builds with simulation switched on simulate banner, inte
 - **Cloud sync:** `SaveService` talks to `ICloudSaveProvider`; `UgsCloudSaveProvider` stores the save as one JSON item in Unity Cloud Save after an anonymous Unity Authentication sign-in, in the same Unity Gaming Services environment as analytics. The sign-in persists per install
 - **Conflict policy (no merge):** `SaveConflictResolver` compares the first cloud download with the local save. The copy with more levels unlocked wins; equal progress goes to the newer `meta.lastSaveTime`. A winning cloud copy replaces the in-memory and on-disk save and raises `ISaveService.PlayerDataReplaced`, which `EconomyService` turns into a balance update; a winning local copy is uploaded. Saves upload only after that first comparison, so a fresh local save cannot overwrite a better cloud copy. Upload and init failures leave the local save intact and set `ISaveService.CloudSyncStatus`
 - `PlayerData.coins` is the wallet field; all mutations go through `EconomyService`
+
+## UI
+
+Screens follow MVP: a presenter subscribes to a view interface (`IWinView`, `ILoseView`, `IPauseSettingsView`, `ILevelSelectView`, `IMainMenuSettingsView`) and to the services it needs. Overlay views are `IMenu`s that `MenuStackManager` layers, and each overlay presenter pushes its own view: `WinPresenter` on a win, `LosePresenter` on a loss, `PauseSettingsPresenter` from the HUD settings button. `LevelNavigation` holds the exits shared by the overlays: restart, next level, and the confirmed return to the main menu.
+
+Events are named for what happened (`LevelWon`, `BalanceChanged`, `MenuOpened`); handler methods keep the `On` prefix.
 
 ## Economy
 
@@ -131,9 +139,9 @@ Continue is once per attempt, paid with coins or by watching a rewarded ad.
 |------|-------------|
 | Level start / complete / fail | `ILevelEvents` → `AnalyticsService` |
 | Coins earned | `ILevelEvents.LevelCompleted` → `EconomyService.AddCoins` |
-| Coins spent | `EconomyService.TrySpendCoins` → `OnCoinsSpent` → `coins_spent` |
+| Coins spent | `EconomyService.TrySpendCoins` → `CoinsSpent` → `coins_spent` |
 | Lose continue | `LosePresenter` → `LevelContinueService` → `EconomyService` or `AdsService.ShowRewardedAdAsync` → `LevelManager.GrantExtraMoves` |
-| Interstitial gate | `WinPresenter` → `ITunables.InterstitialsEnabled` → `ISceneLoader.ShowInterstitialThenContinue` |
+| Interstitial gate | `WinPresenter` → `LevelNavigation` → `ITunables.InterstitialsEnabled` → `ISceneLoader.ShowInterstitialThenContinue` |
 | Banner | `MainMenuPresenter` shows; `LevelSelectPresenter` and interstitial show hide |
 
 ## Remote tunables

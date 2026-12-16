@@ -36,7 +36,7 @@ public class TileView : MonoBehaviour
         {
             if (data is DestroyableTileData destroyableData)
             {
-                destroyableData.OnTakeDamage += UpdateColorOnDamage;
+                destroyableData.DamageTaken += UpdateColorOnDamage;
             }
             return;
         }
@@ -51,7 +51,7 @@ public class TileView : MonoBehaviour
     {
         if (Data is DestroyableTileData destroyableData)
         {
-            destroyableData.OnTakeDamage -= UpdateColorOnDamage;
+            destroyableData.DamageTaken -= UpdateColorOnDamage;
         }
 
         image.color = originalColor;

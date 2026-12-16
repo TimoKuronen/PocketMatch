@@ -27,7 +27,6 @@ public class LosePanel : UIMenu, ILoseView
     public event Action MainMenuClicked;
     public event Action ContinueWithCoinsClicked;
     public event Action ContinueWithAdClicked;
-    public event Action Opened;
 
     [Inject]
     public void Construct(ILocalizationService localization)
@@ -46,12 +45,6 @@ public class LosePanel : UIMenu, ILoseView
         mainMenuButton.onClick.AddListener(() => MainMenuClicked?.Invoke());
         continueWithCoinsButton.onClick.AddListener(() => ContinueWithCoinsClicked?.Invoke());
         continueWithAdButton.onClick.AddListener(() => ContinueWithAdClicked?.Invoke());
-    }
-
-    public override void Open()
-    {
-        base.Open();
-        Opened?.Invoke();
     }
 
     public void SetWalletBalance(int balance)

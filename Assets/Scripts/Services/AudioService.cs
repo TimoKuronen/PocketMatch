@@ -10,7 +10,7 @@ public class AudioService : IAudioService, IDisposable
     private const string SfxVolumePrefKey = "SfxVolume";
     private const int MaxSimultaneousUISounds = 5;
 
-    private Dictionary<SoundType, List<PlayingSound>> activeSounds;
+    private readonly Dictionary<SoundType, List<PlayingSound>> activeSounds = new();
     private float sfxVolume = 1f;
 
     public float SfxVolume
@@ -24,10 +24,8 @@ public class AudioService : IAudioService, IDisposable
         }
     }
 
-    [Inject]
-    public void Construct()
+    public AudioService()
     {
-        activeSounds = new Dictionary<SoundType, List<PlayingSound>>();
         sfxVolume = PlayerPrefs.GetFloat(SfxVolumePrefKey, 1f);
     }
 
@@ -75,8 +73,11 @@ public class AudioService : IAudioService, IDisposable
             var oldest = soundList.OrderBy(s => s.StartTime).FirstOrDefault();
             if (oldest != null)
             {
-                AudioCuePlayer.Stop(oldest.Source);
                 soundList.Remove(oldest);
+
+                // Stop() on a shared source would cut every clip playing on it; only stop a source nothing else uses.
+                if (!IsSourceInUse(oldest.Source))
+                    AudioCuePlayer.Stop(oldest.Source);
             }
         }
 
@@ -97,6 +98,20 @@ public class AudioService : IAudioService, IDisposable
         });
 
         ClearAfterDurationAsync(data, audioSource, duration).Forget();
+    }
+
+    private bool IsSourceInUse(AudioSource source)
+    {
+        foreach (var list in activeSounds.Values)
+        {
+            foreach (var sound in list)
+            {
+                if (sound.Source == source)
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     private async UniTaskVoid ClearAfterDurationAsync(AudioCue audioCue, AudioSource audioSource, float duration)

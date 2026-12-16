@@ -64,13 +64,6 @@ public sealed class BannerAdController : IDisposable
     {
         wantsVisible = true;
 
-        if (AdsDebugConfig.IsSimulating)
-        {
-            log.Verbose("Simulating banner display.");
-            AdsDebugConfig.RaiseSimulatedBanner(true);
-            return;
-        }
-
         if (!isSdkReady())
         {
             log.Warn("ShowBannerAd ignored: SDK not initialized.");
@@ -107,9 +100,6 @@ public sealed class BannerAdController : IDisposable
     public void Hide()
     {
         wantsVisible = false;
-
-        if (AdsDebugConfig.IsSimulating)
-            AdsDebugConfig.RaiseSimulatedBanner(false);
 
         if (!isSdkReady() || bannerAd == null)
             return;

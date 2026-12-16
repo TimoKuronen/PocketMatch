@@ -22,9 +22,9 @@ public class UIAudioPlayer : MonoBehaviour
     {
         uiMenu = GetComponent<UIMenu>();
 
-        uiMenu.OnMenuOpened += OnMenuOpened;
-        uiMenu.OnMenuClosed += OnMenuClosed;
-        uiMenu.OnButtonPressed += OnButtonClicked;
+        uiMenu.MenuOpened += OnMenuOpened;
+        uiMenu.MenuClosed += OnMenuClosed;
+        uiMenu.ButtonPressed += OnButtonClicked;
     }
 
     private void OnMenuOpened() => audioService.Play(openMenuSFX, audioSource);
@@ -36,8 +36,8 @@ public class UIAudioPlayer : MonoBehaviour
         if (uiMenu == null)
             return;
 
-        uiMenu.OnMenuOpened -= OnMenuOpened;
-        uiMenu.OnMenuClosed -= OnMenuClosed;
-        uiMenu.OnButtonPressed -= OnButtonClicked;
+        uiMenu.MenuOpened -= OnMenuOpened;
+        uiMenu.MenuClosed -= OnMenuClosed;
+        uiMenu.ButtonPressed -= OnButtonClicked;
     }
 }

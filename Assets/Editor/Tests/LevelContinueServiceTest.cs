@@ -125,7 +125,7 @@ public class LevelContinueServiceTest
         public bool IsInitialized => true;
         public bool InterstitialAdReady => false;
         public bool InterstitialAdCompleted => false;
-        public event Action OnInterstitialAdClosed { add { } remove { } }
+        public event Action InterstitialAdClosed { add { } remove { } }
 
         public UniTask<RewardedAdResult> ShowRewardedAdAsync(CancellationToken cancellationToken = default)
         {
@@ -152,10 +152,10 @@ public class LevelContinueServiceTest
         public bool IsLevelEnded { get; set; }
         public LevelObjectives Objectives => null;
         public event Action LevelLoaded { add { } remove { } }
-        public event Action OnVictoryConditionsUpdated { add { } remove { } }
-        public event Action OnLevelWon { add { } remove { } }
-        public event Action OnLevelLost { add { } remove { } }
-        public event Action OnLevelContinued { add { } remove { } }
+        public event Action VictoryConditionsUpdated { add { } remove { } }
+        public event Action LevelWon { add { } remove { } }
+        public event Action LevelLost { add { } remove { } }
+        public event Action LevelContinued { add { } remove { } }
 
         public void GrantExtraMoves(int count)
         {
@@ -168,8 +168,8 @@ public class LevelContinueServiceTest
     private sealed class FakeEconomyService : IEconomyService
     {
         public int Balance { get; set; }
-        public event Action<int> OnBalanceChanged { add { } remove { } }
-        public event Action<CoinsSpentEventArgs> OnCoinsSpent { add { } remove { } }
+        public event Action<int> BalanceChanged { add { } remove { } }
+        public event Action<CoinsSpentEventArgs> CoinsSpent { add { } remove { } }
 
         public bool CanAfford(int amount) => Balance >= amount;
 

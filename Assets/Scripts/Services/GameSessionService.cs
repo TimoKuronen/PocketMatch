@@ -19,8 +19,7 @@ public class GameSessionService : IGameSessionService, IDisposable
 
     public event Action SessionLoaded;
 
-    [Inject]
-    public void Construct(ISaveService saveService, ILevelRequest levelRequest)
+    public GameSessionService(ISaveService saveService, ILevelRequest levelRequest)
     {
         this.levelRequest = levelRequest;
         this.saveService = saveService;

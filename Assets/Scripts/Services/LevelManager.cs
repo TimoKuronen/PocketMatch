@@ -11,10 +11,10 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
     public bool IsLevelEnded { get; private set; }
     public LevelObjectives Objectives { get; private set; }
     public event Action LevelLoaded;
-    public event Action OnVictoryConditionsUpdated;
-    public event Action OnLevelWon;
-    public event Action OnLevelLost;
-    public event Action OnLevelContinued;
+    public event Action VictoryConditionsUpdated;
+    public event Action LevelWon;
+    public event Action LevelLost;
+    public event Action LevelContinued;
     public int GameTimeInSeconds { get; private set; }
 
     private IGameSessionService gameSessionService;
@@ -28,8 +28,7 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
     private int movesGranted;
     private readonly CancellationTokenSource cts = new();
 
-    [Inject]
-    public void Construct(
+    public LevelManager(
         IGameSessionService gameSessionService,
         IBoardEvents boardEvents,
         IBoardState boardState,
@@ -130,7 +129,7 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
     private void OnTileDestroyed(TileData data)
     {
         Objectives.RegisterTileDestroyed(data);
-        OnVictoryConditionsUpdated?.Invoke();
+        VictoryConditionsUpdated?.Invoke();
     }
 
     private void CheckVictoryConditions(TileData[,] obj)
@@ -155,7 +154,7 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
             return;
 
         MovesRemaining--;
-        OnVictoryConditionsUpdated?.Invoke();
+        VictoryConditionsUpdated?.Invoke();
     }
 
     public void GrantExtraMoves(int count)
@@ -166,8 +165,8 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
         MovesRemaining += count;
         movesGranted += count;
         IsLevelEnded = false;
-        OnVictoryConditionsUpdated?.Invoke();
-        OnLevelContinued?.Invoke();
+        VictoryConditionsUpdated?.Invoke();
+        LevelContinued?.Invoke();
     }
 
     public void ForceWin()
@@ -199,7 +198,7 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
             gameSessionService.IsLevelCapReached,
             gameSessionService.ActiveLevelIndex));
 
-        OnLevelWon?.Invoke();
+        LevelWon?.Invoke();
     }
 
     private void HandleLoss()
@@ -213,6 +212,6 @@ public class LevelManager : ILevelManager, IDebugLevelTarget, IDisposable, IStar
             gameSessionService.CurrentMapData.GetLevelName(),
             GameTimeInSeconds));
 
-        OnLevelLost?.Invoke();
+        LevelLost?.Invoke();
     }
 }

@@ -42,21 +42,21 @@ public class GridAudioPlayer : MonoBehaviour
         // Level manager events can be subscribed immediately
         if (levelManager != null)
         {
-            levelManager.OnLevelWon += PlayLevelWonAudio;
-            levelManager.OnLevelLost += PlayLevelLostAudio;
+            levelManager.LevelWon += PlayLevelWonAudio;
+            levelManager.LevelLost += PlayLevelLostAudio;
         }
     }
 
     private void SubscribeToBoard()
     {
-        boardEvents.TileDrop += PlayHitAudio;
+        boardEvents.TileDropped += PlayHitAudio;
         boardEvents.TileSwapped += PlayMatchAudio;
-        boardEvents.TileSwapError += PlaySwitchErrorAudio;
+        boardEvents.TileSwapFailed += PlaySwitchErrorAudio;
         boardEvents.TilesDestroyed += PlayDestroyAudio;
         boardEvents.TileMoved += PlayTileMoveAudio;
         boardEvents.PowerTileCreated += PlayPowerTileCreationAudio;
         boardEvents.SpecialTileTriggered += PlaySpecialTileAudio;
-        boardEvents.OnBoardShuffle += PlayShuffleAudio;
+        boardEvents.BoardShuffled += PlayShuffleAudio;
     }
 
     private void PlaySpecialTileAudio(TileData data)
@@ -129,20 +129,20 @@ public class GridAudioPlayer : MonoBehaviour
     {
         if (boardEvents != null)
         {
-            boardEvents.TileDrop -= PlayHitAudio;
+            boardEvents.TileDropped -= PlayHitAudio;
             boardEvents.TileSwapped -= PlayMatchAudio;
-            boardEvents.TileSwapError -= PlaySwitchErrorAudio;
+            boardEvents.TileSwapFailed -= PlaySwitchErrorAudio;
             boardEvents.TilesDestroyed -= PlayDestroyAudio;
             boardEvents.TileMoved -= PlayTileMoveAudio;
             boardEvents.PowerTileCreated -= PlayPowerTileCreationAudio;
             boardEvents.SpecialTileTriggered -= PlaySpecialTileAudio;
-            boardEvents.OnBoardShuffle -= PlayShuffleAudio;
+            boardEvents.BoardShuffled -= PlayShuffleAudio;
         }
 
         if (levelManager != null)
         {
-            levelManager.OnLevelWon -= PlayLevelWonAudio;
-            levelManager.OnLevelLost -= PlayLevelLostAudio;
+            levelManager.LevelWon -= PlayLevelWonAudio;
+            levelManager.LevelLost -= PlayLevelLostAudio;
         }
     }
 }

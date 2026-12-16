@@ -9,8 +9,7 @@ public class LevelEarningsService : ILevelEarningsService, IStartable, IDisposab
     private IBoardEvents boardEvents;
     private ILevelEvents levelEvents;
 
-    [Inject]
-    public void Construct(IBoardEvents boardEvents, ILevelEvents levelEvents)
+    public LevelEarningsService(IBoardEvents boardEvents, ILevelEvents levelEvents)
     {
         this.boardEvents = boardEvents;
         this.levelEvents = levelEvents;

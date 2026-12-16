@@ -1,5 +1,5 @@
 using System;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -22,7 +22,7 @@ public class EconomyServiceTest
         save = new FakeSaveService();
         levelEvents = new LevelEvents();
         economy = new EconomyService(save, levelEvents);
-        economy.OnBalanceChanged += balance =>
+        economy.BalanceChanged += balance =>
         {
             balanceEvents++;
             lastBalance = balance;
@@ -63,7 +63,7 @@ public class EconomyServiceTest
     {
         save.PlayerData.coins = 300;
         CoinsSpentEventArgs spent = null;
-        economy.OnCoinsSpent += args => spent = args;
+        economy.CoinsSpent += args => spent = args;
 
         bool result = economy.TrySpendCoins(120, "continue", out int newBalance);
 
@@ -174,6 +174,6 @@ public class EconomyServiceTest
         public void Load() { }
         public void Save() => SaveCalls++;
         public void ResetToDefaults() { }
-        public Task InitializeCloudAsync() => Task.CompletedTask;
+        public UniTask InitializeCloudAsync() => UniTask.CompletedTask;
     }
 }

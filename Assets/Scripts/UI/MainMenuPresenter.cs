@@ -1,5 +1,6 @@
 using Cysharp.Threading.Tasks;
 using System;
+using System.Threading;
 using UnityEngine;
 using VContainer.Unity;
 
@@ -8,6 +9,9 @@ using VContainer.Unity;
 /// </summary>
 public class MainMenuPresenter : IStartable, IDisposable
 {
+    // Lets the SDK settle after init before the banner is requested.
+    private const float BannerSettleSeconds = 0.5f;
+
     private readonly IMainMenuView view;
     private readonly IEconomyService economyService;
     private readonly IAdsService adsService;
@@ -16,6 +20,7 @@ public class MainMenuPresenter : IStartable, IDisposable
     private readonly IMainMenuSettingsView settingsView;
     private readonly ILocalizationService localization;
     private readonly ISaveService saveService;
+    private readonly CancellationTokenSource disposeCts = new();
 
     public MainMenuPresenter(
         IMainMenuView view,
@@ -41,7 +46,7 @@ public class MainMenuPresenter : IStartable, IDisposable
     {
         view.PlayClicked += OnPlayClicked;
         view.SettingsClicked += OnSettingsClicked;
-        economyService.OnBalanceChanged += OnBalanceChanged;
+        economyService.BalanceChanged += OnBalanceChanged;
         localization.LocaleChanged += OnLocaleChanged;
         saveService.CloudSyncStatusChanged += OnCloudSyncStatusChanged;
 
@@ -93,48 +98,35 @@ public class MainMenuPresenter : IStartable, IDisposable
 
     private async UniTaskVoid ShowBannerWhenReadyAsync()
     {
-        var token = UnityEngine.Object.FindFirstObjectByType<MainMenuPanel>()?.GetCancellationTokenOnDestroy() ?? default;
+        var token = disposeCts.Token;
 
-        if (token.CanBeCanceled)
-        {
-            await UniTask.WaitUntil(() => adsService.IsInitialized, cancellationToken: token);
-            await UniTask.Delay(TimeSpan.FromSeconds(0.5f), cancellationToken: token);
-        }
-        else
-        {
-            await UniTask.WaitUntil(() => adsService.IsInitialized);
-            await UniTask.Delay(TimeSpan.FromSeconds(0.5f));
-        }
+        bool cancelled = await UniTask.WaitUntil(() => adsService.IsInitialized, cancellationToken: token)
+            .SuppressCancellationThrow();
+        if (cancelled)
+            return;
+
+        cancelled = await UniTask.Delay(TimeSpan.FromSeconds(BannerSettleSeconds), cancellationToken: token)
+            .SuppressCancellationThrow();
+        if (cancelled)
+            return;
 
         adsService.ShowBannerAd();
     }
 
     private void OnPlayClicked()
     {
-        if (levelSelectView is not IMenu levelSelectMenu)
-        {
-            UnityEngine.Debug.LogError("[MainMenuPresenter] Level select panel is missing.");
-            return;
-        }
-
-        menuStackManager.PushMenu(levelSelectMenu);
+        menuStackManager.PushMenu(levelSelectView);
     }
 
     private void OnSettingsClicked()
     {
-        if (settingsView is not IMenu settingsMenu)
-        {
-            UnityEngine.Debug.LogError("[MainMenuPresenter] Settings panel is missing.");
-            return;
-        }
-
         if (menuStackManager.HasMenuOfType(MenuType.SettingsMenu))
         {
             menuStackManager.PopMenuOfType(MenuType.SettingsMenu);
             return;
         }
 
-        menuStackManager.PushMenu(settingsMenu);
+        menuStackManager.PushMenu(settingsView);
     }
 
     private void OnBalanceChanged(int balance)
@@ -149,8 +141,11 @@ public class MainMenuPresenter : IStartable, IDisposable
     {
         view.PlayClicked -= OnPlayClicked;
         view.SettingsClicked -= OnSettingsClicked;
-        economyService.OnBalanceChanged -= OnBalanceChanged;
+        economyService.BalanceChanged -= OnBalanceChanged;
         localization.LocaleChanged -= OnLocaleChanged;
         saveService.CloudSyncStatusChanged -= OnCloudSyncStatusChanged;
+
+        disposeCts.Cancel();
+        disposeCts.Dispose();
     }
 }

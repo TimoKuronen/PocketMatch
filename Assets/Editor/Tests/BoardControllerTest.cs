@@ -21,7 +21,7 @@ public class BoardControllerTest
         Create("RBG", "BGR", "GRB");
         int errors = 0;
         int actions = 0;
-        events.TileSwapError += () => errors++;
+        events.TileSwapFailed += () => errors++;
         events.ActionTaken += () => actions++;
 
         controller.AttemptPowerTrigger(board.Views[0, 0]);

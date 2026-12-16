@@ -10,9 +10,9 @@ public abstract class UIMenu : MonoBehaviour, IMenu
     public MenuType MenuType => menuType;
     public bool IsOpen { get; protected set; }
     
-    public event Action OnMenuOpened;
-    public event Action OnMenuClosed;
-    public event Action OnButtonPressed;
+    public event Action MenuOpened;
+    public event Action MenuClosed;
+    public event Action ButtonPressed;
 
     private Button[] wiredButtons;
     
@@ -47,7 +47,7 @@ public abstract class UIMenu : MonoBehaviour, IMenu
         {
             menuPanel.SetActive(true);
         }
-        OnMenuOpened?.Invoke();
+        MenuOpened?.Invoke();
     }
     
     public virtual void Close()
@@ -60,7 +60,7 @@ public abstract class UIMenu : MonoBehaviour, IMenu
         {
             menuPanel.SetActive(false);
         }
-        OnMenuClosed?.Invoke();
+        MenuClosed?.Invoke();
     }
     
     public virtual bool CanOpen()
@@ -82,6 +82,6 @@ public abstract class UIMenu : MonoBehaviour, IMenu
 
     private void RaiseButtonPressed()
     {
-        OnButtonPressed?.Invoke();
+        ButtonPressed?.Invoke();
     }
 }

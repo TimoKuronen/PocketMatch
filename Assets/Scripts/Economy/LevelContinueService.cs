@@ -27,7 +27,6 @@ public class LevelContinueService : ILevelContinueService
         && ContinueMethodUsed == ContinueMethodUsed.None
         && !isAdContinueInProgress;
 
-    [Inject]
     public LevelContinueService(
         ILevelManager levelManager,
         IEconomyService economyService,

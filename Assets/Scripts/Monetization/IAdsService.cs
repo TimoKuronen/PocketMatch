@@ -29,7 +29,7 @@ public interface IAdsService
     /// <summary>True when a rewarded ad can be requested (SDK up and rewarded unit configured, or Editor simulation).</summary>
     bool IsRewardedAdAvailable { get; }
 
-    event Action OnInterstitialAdClosed;
+    event Action InterstitialAdClosed;
 
     /// <summary>One-line state of SDK init and each ad format, including the last load error.</summary>
     string Describe();

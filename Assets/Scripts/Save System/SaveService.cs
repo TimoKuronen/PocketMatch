@@ -1,11 +1,10 @@
 using System;
 using System.IO;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using VContainer;
-using VContainer.Unity;
 
-public class SaveService : ISaveService, IStartable, IDisposable
+public class SaveService : ISaveService
 {
     private const string SaveFileName = "save.dat";
     private const string ConfigFileName = "save-config.json";
@@ -19,7 +18,6 @@ public class SaveService : ISaveService, IStartable, IDisposable
     private readonly string saveFile;
     private readonly string encryptionKey;
     private readonly ICloudSaveProvider cloud;
-    private readonly ILevelEvents levelEvents;
     private readonly Func<bool> isOnline;
 
     private bool cloudInitialized;
@@ -35,10 +33,9 @@ public class SaveService : ISaveService, IStartable, IDisposable
     public event Action PlayerDataReplaced;
 
     [Inject]
-    public SaveService(ICloudSaveProvider cloud, ILevelEvents levelEvents)
+    public SaveService(ICloudSaveProvider cloud)
         : this(
             cloud,
-            levelEvents,
             Path.Combine(Application.persistentDataPath, SaveFileName),
             ResolveEncryptionKey(),
             () => Application.internetReachability != NetworkReachability.NotReachable)
@@ -47,13 +44,11 @@ public class SaveService : ISaveService, IStartable, IDisposable
 
     public SaveService(
         ICloudSaveProvider cloud,
-        ILevelEvents levelEvents,
         string saveFile,
         string encryptionKey,
         Func<bool> isOnline)
     {
         this.cloud = cloud;
-        this.levelEvents = levelEvents;
         this.saveFile = saveFile;
         this.encryptionKey = encryptionKey;
         this.isOnline = isOnline;
@@ -65,38 +60,7 @@ public class SaveService : ISaveService, IStartable, IDisposable
             CloudSyncStatus = CloudSyncStatus.Disabled;
     }
 
-    public void Start()
-    {
-        levelEvents.LevelCompleted += OnLevelCompleted;
-    }
-
-    public void Dispose()
-    {
-        levelEvents.LevelCompleted -= OnLevelCompleted;
-    }
-
-    private void OnLevelCompleted(object sender, LevelCompletedEventArgs e)
-    {
-        if (e.IsLevelCapReached)
-        {
-            Debug.Log("[SaveService] Level cap reached, not incrementing level index.");
-            return;
-        }
-
-        if (e.CompletedLevelIndex == PlayerData.nextLevelIndex)
-        {
-            PlayerData.nextLevelIndex++;
-            Debug.Log($"[SaveService] Progress advanced. Next unlocked level: {PlayerData.nextLevelIndex + 1}");
-        }
-        else
-        {
-            Debug.Log($"[SaveService] Replay win on level {e.CompletedLevelIndex + 1}. Progress unchanged.");
-        }
-
-        Save();
-    }
-
-    public async Task InitializeCloudAsync()
+    public async UniTask InitializeCloudAsync()
     {
         if (!cloud.IsEnabled)
             return;
@@ -131,12 +95,12 @@ public class SaveService : ISaveService, IStartable, IDisposable
         EnsureSaveVersion();
     }
 
-    public void Save() => _ = SaveAsync();
+    public void Save() => SaveAsync().Forget();
 
-    public void ResetToDefaults() => _ = ResetToDefaultsAsync();
+    public void ResetToDefaults() => ResetToDefaultsAsync().Forget();
 
     /// <summary>Writes the local save, then pushes it to the cloud when the sync rules allow.</summary>
-    public Task SaveAsync()
+    public UniTask SaveAsync()
     {
         PlayerData.meta.lastSaveTime = DateTime.UtcNow.ToString("o");
 
@@ -145,7 +109,7 @@ public class SaveService : ISaveService, IStartable, IDisposable
     }
 
     /// <summary>Replaces the save with a fresh one locally and in the cloud, skipping the conflict rule.</summary>
-    public Task ResetToDefaultsAsync()
+    public UniTask ResetToDefaultsAsync()
     {
         PlayerData = new PlayerData();
         PlayerData.meta.saveVersion = CurrentSaveVersion;
@@ -163,7 +127,7 @@ public class SaveService : ISaveService, IStartable, IDisposable
     /// Uploads once the first download has been compared with local. Until then a save triggers that comparison
     /// instead, so a fresh local save cannot overwrite a better cloud copy. <paramref name="overwrite"/> skips it.
     /// </summary>
-    private async Task PushToCloudAsync(bool overwrite)
+    private async UniTask PushToCloudAsync(bool overwrite)
     {
         if (!cloudInitialized)
             return;
@@ -196,7 +160,7 @@ public class SaveService : ISaveService, IStartable, IDisposable
         }
     }
 
-    private async Task TryLoadFromCloud()
+    private async UniTask TryLoadFromCloud()
     {
         if (!cloudInitialized || syncing)
             return;

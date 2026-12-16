@@ -7,51 +7,51 @@ public class LosePresenter : IStartable, IDisposable
 {
     private readonly ILoseView view;
     private readonly MenuStackManager menuStackManager;
-    private readonly ConfirmationDialog confirmationDialog;
+    private readonly ILevelManager levelManager;
     private readonly ILevelContinueService levelContinueService;
     private readonly IEconomyService economyService;
     private readonly ILocalizationService localization;
-    private readonly IGameSessionService gameSessionService;
-    private readonly ILevelRequest levelRequest;
-    private readonly ISceneLoader sceneLoader;
+    private readonly LevelNavigation navigation;
     private readonly CancellationTokenSource disposeCts = new();
 
     public LosePresenter(
         ILoseView view,
         MenuStackManager menuStackManager,
-        ConfirmationDialog confirmationDialog,
+        ILevelManager levelManager,
         ILevelContinueService levelContinueService,
         IEconomyService economyService,
         ILocalizationService localization,
-        IGameSessionService gameSessionService,
-        ILevelRequest levelRequest,
-        ISceneLoader sceneLoader)
+        LevelNavigation navigation)
     {
-        this.gameSessionService = gameSessionService;
-        this.levelRequest = levelRequest;
-        this.sceneLoader = sceneLoader;
         this.view = view;
         this.menuStackManager = menuStackManager;
-        this.confirmationDialog = confirmationDialog;
+        this.levelManager = levelManager;
         this.levelContinueService = levelContinueService;
         this.economyService = economyService;
         this.localization = localization;
+        this.navigation = navigation;
     }
 
     public void Start()
     {
-        view.RestartClicked += OnRestartClicked;
+        view.RestartClicked += navigation.Restart;
         view.MainMenuClicked += OnMainMenuClicked;
         view.ContinueWithCoinsClicked += OnContinueWithCoinsClicked;
         view.ContinueWithAdClicked += OnContinueWithAdClicked;
-        view.Opened += RefreshContinueOptions;
-        economyService.OnBalanceChanged += OnBalanceChanged;
+        view.MenuOpened += RefreshContinueOptions;
+        levelManager.LevelLost += OnLevelLost;
+        economyService.BalanceChanged += OnBalanceChanged;
         localization.LocaleChanged += OnLocaleChanged;
+    }
+
+    private void OnLevelLost()
+    {
+        menuStackManager.PushMenu(view);
     }
 
     private void OnLocaleChanged()
     {
-        if (view is IMenu menu && !menu.IsOpen)
+        if (!view.IsOpen)
             return;
 
         RefreshContinueOptions();
@@ -115,36 +115,17 @@ public class LosePresenter : IStartable, IDisposable
             view.SetContinueWithAdAvailable(false);
     }
 
-    private void OnRestartClicked()
-    {
-        if (gameSessionService.ActiveLevelIndex >= 0)
-            levelRequest.Request(gameSessionService.ActiveLevelIndex);
-
-        menuStackManager.ClearStack();
-        sceneLoader.Restart();
-    }
-
-    private void OnMainMenuClicked()
-    {
-        if (!menuStackManager.CanOpenMenu())
-            return;
-
-        confirmationDialog.Setup(localization.Get(LocalizationKeys.CommonConfirmMainMenu), () =>
-        {
-            menuStackManager.ClearStack();
-            sceneLoader.Load(GameScene.MainMenu);
-        });
-        menuStackManager.PushMenu(confirmationDialog);
-    }
+    private void OnMainMenuClicked() => navigation.ConfirmMainMenu();
 
     public void Dispose()
     {
-        view.RestartClicked -= OnRestartClicked;
+        view.RestartClicked -= navigation.Restart;
         view.MainMenuClicked -= OnMainMenuClicked;
         view.ContinueWithCoinsClicked -= OnContinueWithCoinsClicked;
         view.ContinueWithAdClicked -= OnContinueWithAdClicked;
-        view.Opened -= RefreshContinueOptions;
-        economyService.OnBalanceChanged -= OnBalanceChanged;
+        view.MenuOpened -= RefreshContinueOptions;
+        levelManager.LevelLost -= OnLevelLost;
+        economyService.BalanceChanged -= OnBalanceChanged;
         localization.LocaleChanged -= OnLocaleChanged;
 
         disposeCts.Cancel();

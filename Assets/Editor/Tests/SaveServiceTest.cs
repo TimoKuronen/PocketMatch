@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 /// <summary>
 /// Edit Mode coverage for <see cref="SaveService"/> orchestration with a fake cloud provider: local persistence,
-/// backup recovery, the first-sync comparison, offline and failure paths, and level progress.
+/// backup recovery, the first-sync comparison, and offline and failure paths.
 /// </summary>
 public class SaveServiceTest
 {
@@ -18,8 +18,6 @@ public class SaveServiceTest
     private string directory;
     private string savePath;
     private bool online;
-    private LevelEvents levelEvents;
-    private readonly List<SaveService> created = new List<SaveService>();
 
     [SetUp]
     public void SetUp()
@@ -28,16 +26,11 @@ public class SaveServiceTest
         Directory.CreateDirectory(directory);
         savePath = Path.Combine(directory, "save.dat");
         online = true;
-        levelEvents = new LevelEvents();
     }
 
     [TearDown]
     public void TearDown()
     {
-        foreach (var service in created)
-            service.Dispose();
-        created.Clear();
-
         if (Directory.Exists(directory))
             Directory.Delete(directory, true);
     }
@@ -264,47 +257,12 @@ public class SaveServiceTest
         Assert.AreEqual(0, service.PlayerData.coins);
     }
 
-    [Test]
-    public void LevelCompleted_AdvancesProgressOnlyOnTheFrontierLevel()
-    {
-        var service = Create(new FakeCloud { IsEnabled = false });
-        service.Start();
-
-        RaiseCompleted(levelIndex: 0, capReached: false);
-        Assert.AreEqual(1, service.PlayerData.nextLevelIndex);
-
-        RaiseCompleted(levelIndex: 0, capReached: false);
-        Assert.AreEqual(1, service.PlayerData.nextLevelIndex, "Replaying an earlier level keeps progress");
-
-        RaiseCompleted(levelIndex: 1, capReached: false);
-        Assert.AreEqual(2, service.PlayerData.nextLevelIndex);
-    }
-
-    [Test]
-    public void LevelCompleted_AtLevelCap_DoesNotAdvanceProgress()
-    {
-        var service = Create(new FakeCloud { IsEnabled = false });
-        service.Start();
-        service.PlayerData.nextLevelIndex = 3;
-
-        RaiseCompleted(levelIndex: 3, capReached: true);
-
-        Assert.AreEqual(3, service.PlayerData.nextLevelIndex);
-    }
-
     private SaveService Create(FakeCloud cloud)
     {
-        var service = new SaveService(cloud, levelEvents, savePath, Key, () => online);
-        created.Add(service);
-        return service;
+        return new SaveService(cloud, savePath, Key, () => online);
     }
 
-    private static void Run(Task task) => task.GetAwaiter().GetResult();
-
-    private void RaiseCompleted(int levelIndex, bool capReached)
-    {
-        levelEvents.RaiseLevelCompleted(new LevelCompletedEventArgs("Level", 5, 5, 100, 30, capReached, levelIndex));
-    }
+    private static void Run(UniTask task) => task.GetAwaiter().GetResult();
 
     private sealed class FakeCloud : ICloudSaveProvider
     {
@@ -317,29 +275,29 @@ public class SaveServiceTest
         public int UploadCount { get; private set; }
         public int DownloadCount { get; private set; }
 
-        public Task InitializeAsync()
+        public UniTask InitializeAsync()
         {
             InitCount++;
-            return FailInit ? Task.FromException(new InvalidOperationException("init failed")) : Task.CompletedTask;
+            return FailInit ? UniTask.FromException(new InvalidOperationException("init failed")) : UniTask.CompletedTask;
         }
 
-        public Task UploadAsync(PlayerData data)
+        public UniTask UploadAsync(PlayerData data)
         {
             if (FailUpload)
-                return Task.FromException(new InvalidOperationException("upload failed"));
+                return UniTask.FromException(new InvalidOperationException("upload failed"));
 
             UploadCount++;
             Stored = Copy(data);
-            return Task.CompletedTask;
+            return UniTask.CompletedTask;
         }
 
-        public Task<PlayerData> DownloadAsync()
+        public UniTask<PlayerData> DownloadAsync()
         {
             if (FailDownload)
-                return Task.FromException<PlayerData>(new InvalidOperationException("download failed"));
+                return UniTask.FromException<PlayerData>(new InvalidOperationException("download failed"));
 
             DownloadCount++;
-            return Task.FromResult(Stored == null ? null : Copy(Stored));
+            return UniTask.FromResult(Stored == null ? null : Copy(Stored));
         }
 
         private static PlayerData Copy(PlayerData data) => JsonUtility.FromJson<PlayerData>(JsonUtility.ToJson(data));

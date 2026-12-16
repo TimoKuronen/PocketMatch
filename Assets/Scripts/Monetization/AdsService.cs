@@ -5,8 +5,8 @@ using UnityEngine;
 using VContainer;
 
 /// <summary>
-/// IAdsService facade. Loads the local LevelPlay config, starts SDK init, and delegates each ad format
-/// to its controller. Controllers exist even without a valid config so Editor simulation still works.
+/// LevelPlay-backed IAdsService facade. Loads the local LevelPlay config, starts SDK init, and delegates each
+/// ad format to its controller. Controllers exist even without a valid config; they stay inert until the SDK is up.
 /// </summary>
 public class AdsService : IAdsService, IDisposable
 {
@@ -22,15 +22,14 @@ public class AdsService : IAdsService, IDisposable
     private InterstitialAdController interstitial;
     private RewardedAdController rewarded;
 
-    public event Action OnInterstitialAdClosed;
+    public event Action InterstitialAdClosed;
 
     public bool IsInitialized => sdk?.IsInitialized ?? false;
     public bool InterstitialAdReady => interstitial?.IsReady ?? false;
     public bool InterstitialAdCompleted => interstitial?.Completed ?? false;
     public bool IsRewardedAdAvailable => rewarded?.IsAvailable ?? false;
 
-    [Inject]
-    public void Construct(IAnalyticsService analyticsService)
+    public AdsService(IAnalyticsService analyticsService)
     {
         bool hasConfig = TryLoadConfig(out LevelPlayConfig config);
         var analytics = new AdsAnalytics(analyticsService, log);
@@ -40,7 +39,7 @@ public class AdsService : IAdsService, IDisposable
         banner = new BannerAdController(config.bannerAdId, isSdkReady, log, token);
         interstitial = new InterstitialAdController(config.interstitialAdId, isSdkReady, banner.Hide, analytics, log, token);
         rewarded = new RewardedAdController(config.rewardedAdId, isSdkReady, analytics, log, token);
-        interstitial.Closed += () => OnInterstitialAdClosed?.Invoke();
+        interstitial.Closed += () => InterstitialAdClosed?.Invoke();
 
         if (!hasConfig)
             return;

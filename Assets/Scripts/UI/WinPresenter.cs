@@ -5,47 +5,32 @@ public class WinPresenter : IStartable, IDisposable
 {
     private readonly IWinView view;
     private readonly MenuStackManager menuStackManager;
-    private readonly IAdsService adsService;
     private readonly ILevelEarningsService levelEarningsService;
     private readonly ILevelManager levelManager;
     private readonly IGameSessionService gameSessionService;
-    private readonly ConfirmationDialog confirmationDialog;
-    private readonly ILocalizationService localization;
-    private readonly ITunables tunables;
-    private readonly ILevelRequest levelRequest;
-    private readonly ISceneLoader sceneLoader;
+    private readonly LevelNavigation navigation;
 
     public WinPresenter(
         IWinView view,
         MenuStackManager menuStackManager,
-        IAdsService adsService,
         ILevelEarningsService levelEarningsService,
         ILevelManager levelManager,
         IGameSessionService gameSessionService,
-        ConfirmationDialog confirmationDialog,
-        ILocalizationService localization,
-        ITunables tunables,
-        ILevelRequest levelRequest,
-        ISceneLoader sceneLoader)
+        LevelNavigation navigation)
     {
-        this.levelRequest = levelRequest;
-        this.sceneLoader = sceneLoader;
         this.view = view;
         this.menuStackManager = menuStackManager;
-        this.adsService = adsService;
         this.levelEarningsService = levelEarningsService;
         this.levelManager = levelManager;
         this.gameSessionService = gameSessionService;
-        this.confirmationDialog = confirmationDialog;
-        this.localization = localization;
-        this.tunables = tunables;
+        this.navigation = navigation;
     }
 
     public void Start()
     {
-        view.NextLevelClicked += OnNextLevelClicked;
+        view.NextLevelClicked += navigation.LoadNextLevel;
         view.MainMenuClicked += OnMainMenuClicked;
-        levelManager.OnLevelWon += OnLevelWon;
+        levelManager.LevelWon += OnLevelWon;
     }
 
     private void OnLevelWon()
@@ -53,40 +38,15 @@ public class WinPresenter : IStartable, IDisposable
         var earnings = levelEarningsService.GetLevelEarnings(levelManager.MovesRemaining).Total;
         view.SetEarnedCoins(earnings);
         view.SetNextLevelButtonVisible(!gameSessionService.IsLevelCapReached);
+        menuStackManager.PushMenu(view);
     }
 
-    private void OnNextLevelClicked()
-    {
-        menuStackManager.PopMenu();
-        levelRequest.Request(gameSessionService.ActiveLevelIndex + 1);
-        LoadScene(GameScene.PlayScene);
-    }
-
-    private void OnMainMenuClicked()
-    {
-        if (!menuStackManager.CanOpenMenu())
-            return;
-
-        confirmationDialog.Setup(localization.Get(LocalizationKeys.CommonConfirmMainMenu), () =>
-        {
-            menuStackManager.ClearStack();
-            LoadScene(GameScene.MainMenu);
-        });
-        menuStackManager.PushMenu(confirmationDialog);
-    }
-
-    private void LoadScene(GameScene scene)
-    {
-        if (tunables.InterstitialsEnabled)
-            sceneLoader.ShowInterstitialThenContinue(adsService, scene);
-        else
-            sceneLoader.Load(scene);
-    }
+    private void OnMainMenuClicked() => navigation.ConfirmMainMenu(afterWin: true);
 
     public void Dispose()
     {
-        view.NextLevelClicked -= OnNextLevelClicked;
+        view.NextLevelClicked -= navigation.LoadNextLevel;
         view.MainMenuClicked -= OnMainMenuClicked;
-        levelManager.OnLevelWon -= OnLevelWon;
+        levelManager.LevelWon -= OnLevelWon;
     }
 }

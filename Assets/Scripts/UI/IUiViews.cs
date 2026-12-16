@@ -26,7 +26,7 @@ public interface IGameHudView
 }
 
 /// <summary>MVP view contract for main-menu audio settings.</summary>
-public interface IMainMenuSettingsView
+public interface IMainMenuSettingsView : IMenu
 {
     event Action CloseClicked;
     event Action<float> SfxVolumeChanged;
@@ -37,7 +37,7 @@ public interface IMainMenuSettingsView
 }
 
 /// <summary>MVP view contract for pause-menu settings and level exit actions.</summary>
-public interface IPauseSettingsView
+public interface IPauseSettingsView : IMenu
 {
     event Action CloseClicked;
     event Action RetryClicked;
@@ -48,7 +48,7 @@ public interface IPauseSettingsView
 }
 
 /// <summary>MVP view contract for the level-complete overlay.</summary>
-public interface IWinView
+public interface IWinView : IMenu
 {
     event Action NextLevelClicked;
     event Action MainMenuClicked;
@@ -58,13 +58,12 @@ public interface IWinView
 }
 
 /// <summary>MVP view contract for the level-failed overlay and continue offers.</summary>
-public interface ILoseView
+public interface ILoseView : IMenu
 {
     event Action RestartClicked;
     event Action MainMenuClicked;
     event Action ContinueWithCoinsClicked;
     event Action ContinueWithAdClicked;
-    event Action Opened;
 
     void SetWalletBalance(int balance);
     void SetContinueWithCoinsAvailable(bool isAvailable);
@@ -72,7 +71,7 @@ public interface ILoseView
 }
 
 /// <summary>MVP view contract for the level-select grid.</summary>
-public interface ILevelSelectView
+public interface ILevelSelectView : IMenu
 {
     event Action<int> LevelSelected;
     event Action BackClicked;

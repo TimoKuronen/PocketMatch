@@ -118,9 +118,7 @@ public class AnalyticsServiceTest
 
     private static AnalyticsService CreateService(IAnalyticsTransport transport)
     {
-        var service = new AnalyticsService();
-        service.Construct(null, new FakeEconomyService(), transport, new LevelEvents());
-        return service;
+        return new AnalyticsService(null, new FakeEconomyService(), transport, new LevelEvents());
     }
 
     private sealed class FakeTransport : IAnalyticsTransport
@@ -157,8 +155,8 @@ public class AnalyticsServiceTest
     private sealed class FakeEconomyService : IEconomyService
     {
         public int Balance => 0;
-        public event Action<int> OnBalanceChanged { add { } remove { } }
-        public event Action<CoinsSpentEventArgs> OnCoinsSpent { add { } remove { } }
+        public event Action<int> BalanceChanged { add { } remove { } }
+        public event Action<CoinsSpentEventArgs> CoinsSpent { add { } remove { } }
 
         public bool CanAfford(int amount) => false;
 

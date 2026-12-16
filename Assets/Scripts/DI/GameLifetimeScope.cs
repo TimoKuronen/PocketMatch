@@ -11,8 +11,10 @@ public class GameLifetimeScope : LifetimeScope
         builder.Register<ILevelEarningsService, LevelEarningsService>(Lifetime.Scoped).As<IStartable>();
         builder.Register<ILevelContinueService, LevelContinueService>(Lifetime.Scoped);
         builder.Register<ShopOffer>(resolver => CreateContinueOffer(resolver.Resolve<ITunables>()), Lifetime.Scoped);
+        builder.RegisterComponentInHierarchy<VfxCanvasRoot>();
         builder.Register<IEffectService, EffectService>(Lifetime.Singleton).As<IStartable>();
         builder.Register<MenuStackManager>(Lifetime.Scoped);
+        builder.Register<LevelNavigation>(Lifetime.Scoped);
 
         builder.RegisterComponentInHierarchy<UIGameHUD>()
                .As<IGameHudView>();

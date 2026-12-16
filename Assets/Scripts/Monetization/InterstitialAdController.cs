@@ -22,7 +22,7 @@ public sealed class InterstitialAdController : IDisposable
 
     public event Action Closed;
 
-    public bool IsReady => AdsDebugConfig.IsSimulating || (interstitialAd?.IsAdReady() ?? false);
+    public bool IsReady => interstitialAd?.IsAdReady() ?? false;
 
     /// <summary>True once the current show has ended (closed or failed); false while one is in flight.</summary>
     public bool Completed { get; private set; }
@@ -77,17 +77,6 @@ public sealed class InterstitialAdController : IDisposable
 
     public void Show()
     {
-        // The Editor placeholder ad can fail to fire close, so simulation completes the show immediately.
-        if (AdsDebugConfig.IsSimulating)
-        {
-            log.Verbose("Simulating interstitial completion.");
-            AdsDebugConfig.RaiseSimulatedInterstitial();
-            Completed = true;
-            analytics.Watched(AdFormat, PlacementName, "simulated");
-            Closed?.Invoke();
-            return;
-        }
-
         if (!isSdkReady() || interstitialAd == null)
         {
             log.Warn($"ShowInterstitialAd ignored (initialized={isSdkReady()}, hasAd={interstitialAd != null}).");

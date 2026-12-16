@@ -8,15 +8,31 @@ public class BootstrapLifetimeScope : LifetimeScope
         builder.Register<ILevelEvents, LevelEvents>(Lifetime.Singleton);
         builder.Register<ILevelRequest, LevelRequest>(Lifetime.Singleton);
         builder.Register<ISceneLoader, SceneLoader>(Lifetime.Singleton);
-        builder.Register<ISaveService, SaveService>(Lifetime.Singleton).
-            As<IStartable>();
+        builder.Register<ISaveService, SaveService>(Lifetime.Singleton);
+        builder.Register<LevelProgressService>(Lifetime.Singleton).
+            AsImplementedInterfaces();
         builder.Register<IEconomyService, EconomyService>(Lifetime.Singleton).
             As<IStartable>();
         builder.Register<IAnalyticsService, AnalyticsService>(Lifetime.Singleton).
             As<IStartable>();
 
         builder.Register<IAudioService, AudioService>(Lifetime.Singleton);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        builder.Register<AdsService>(Lifetime.Singleton);
+        builder.Register(resolver =>
+        {
+            var log = new AdsLogger(true);
+            return new SimulatedAdsService(new AdsAnalytics(resolver.Resolve<IAnalyticsService>(), log), log);
+        }, Lifetime.Singleton);
+        builder.Register<IAdsService>(
+            resolver => new DebugAdsService(
+                resolver.Resolve<AdsService>(),
+                resolver.Resolve<SimulatedAdsService>(),
+                () => AdsDebugConfig.IsSimulating),
+            Lifetime.Singleton);
+#else
         builder.Register<IAdsService, AdsService>(Lifetime.Singleton);
+#endif
         builder.Register<ILocalizationService, LocalizationService>(Lifetime.Singleton).
             As<IStartable>();
         builder.Register<ICloudSaveProvider, UgsCloudSaveProvider>(Lifetime.Singleton);

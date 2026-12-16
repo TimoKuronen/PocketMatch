@@ -1,48 +1,49 @@
 using System;
 using VContainer.Unity;
 
+/// <summary>Pause overlay: toggled from the HUD settings button, with volume, retry, and main-menu actions.</summary>
 public class PauseSettingsPresenter : IStartable, IDisposable
 {
     private readonly IPauseSettingsView view;
-    private readonly IMenu settingsMenu;
+    private readonly IGameHudView hudView;
     private readonly MenuStackManager menuStackManager;
     private readonly IAudioService audioService;
-    private readonly ConfirmationDialog confirmationDialog;
-    private readonly ILocalizationService localization;
-    private readonly IGameSessionService gameSessionService;
-    private readonly ILevelRequest levelRequest;
-    private readonly ISceneLoader sceneLoader;
+    private readonly LevelNavigation navigation;
 
     public PauseSettingsPresenter(
         IPauseSettingsView view,
+        IGameHudView hudView,
         MenuStackManager menuStackManager,
         IAudioService audioService,
-        ConfirmationDialog confirmationDialog,
-        ILocalizationService localization,
-        IGameSessionService gameSessionService,
-        ILevelRequest levelRequest,
-        ISceneLoader sceneLoader)
+        LevelNavigation navigation)
     {
-        this.gameSessionService = gameSessionService;
-        this.levelRequest = levelRequest;
-        this.sceneLoader = sceneLoader;
         this.view = view;
-        this.settingsMenu = view as IMenu;
+        this.hudView = hudView;
         this.menuStackManager = menuStackManager;
         this.audioService = audioService;
-        this.confirmationDialog = confirmationDialog;
-        this.localization = localization;
+        this.navigation = navigation;
     }
 
     public void Start()
     {
-        if (settingsMenu != null)
-            settingsMenu.OnMenuOpened += OnSettingsOpened;
-
+        hudView.SettingsClicked += OnHudSettingsClicked;
+        view.MenuOpened += OnSettingsOpened;
         view.CloseClicked += OnCloseClicked;
-        view.RetryClicked += OnRetryClicked;
+        view.RetryClicked += navigation.ConfirmRestart;
         view.MenuClicked += OnMenuClicked;
         view.SfxVolumeChanged += OnSfxVolumeChanged;
+    }
+
+    private void OnHudSettingsClicked()
+    {
+        if (menuStackManager.HasMenuOfType(MenuType.PauseMenu))
+        {
+            menuStackManager.PopMenuOfType(MenuType.PauseMenu);
+            return;
+        }
+
+        if (menuStackManager.CanOpenMenu())
+            menuStackManager.PushMenu(view);
     }
 
     private void OnSettingsOpened()
@@ -55,34 +56,7 @@ public class PauseSettingsPresenter : IStartable, IDisposable
         menuStackManager.PopMenu();
     }
 
-    private void OnRetryClicked()
-    {
-        if (!menuStackManager.CanOpenMenu())
-            return;
-
-        confirmationDialog.Setup(localization.Get(LocalizationKeys.PauseConfirmRetry), () =>
-        {
-            if (gameSessionService.ActiveLevelIndex >= 0)
-                levelRequest.Request(gameSessionService.ActiveLevelIndex);
-
-            menuStackManager.ClearStack();
-            sceneLoader.Restart();
-        });
-        menuStackManager.PushMenu(confirmationDialog);
-    }
-
-    private void OnMenuClicked()
-    {
-        if (!menuStackManager.CanOpenMenu())
-            return;
-
-        confirmationDialog.Setup(localization.Get(LocalizationKeys.CommonConfirmMainMenu), () =>
-        {
-            menuStackManager.ClearStack();
-            sceneLoader.Load(GameScene.MainMenu);
-        });
-        menuStackManager.PushMenu(confirmationDialog);
-    }
+    private void OnMenuClicked() => navigation.ConfirmMainMenu();
 
     private void OnSfxVolumeChanged(float value)
     {
@@ -91,11 +65,10 @@ public class PauseSettingsPresenter : IStartable, IDisposable
 
     public void Dispose()
     {
-        if (settingsMenu != null)
-            settingsMenu.OnMenuOpened -= OnSettingsOpened;
-
+        hudView.SettingsClicked -= OnHudSettingsClicked;
+        view.MenuOpened -= OnSettingsOpened;
         view.CloseClicked -= OnCloseClicked;
-        view.RetryClicked -= OnRetryClicked;
+        view.RetryClicked -= navigation.ConfirmRestart;
         view.MenuClicked -= OnMenuClicked;
         view.SfxVolumeChanged -= OnSfxVolumeChanged;
     }

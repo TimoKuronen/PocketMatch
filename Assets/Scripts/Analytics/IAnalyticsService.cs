@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 
-public interface IAnalyticsService
+namespace PocketMatch.Analytics
 {
-    void LogEvent(string eventName, Dictionary<string, object> parameters = null);
+    public interface IAnalyticsService
+    {
+        void LogEvent(string eventName, Dictionary<string, object> parameters = null);
+    }
 }

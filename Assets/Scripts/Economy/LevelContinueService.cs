@@ -1,87 +1,92 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using VContainer;
+using PocketMatch.Game;
+using PocketMatch.Monetization;
 
-public class LevelContinueService : ILevelContinueService
+namespace PocketMatch.Economy
 {
-    private readonly ILevelManager levelManager;
-    private readonly IEconomyService economyService;
-    private readonly IAdsService adsService;
-    private readonly ShopOffer continueOffer;
-    private bool isAdContinueInProgress;
-
-    public ContinueMethodUsed ContinueMethodUsed { get; private set; } = ContinueMethodUsed.None;
-
-    public bool CanContinueWithCoins =>
-        IsContinueEligible
-        && continueOffer.Allows(OfferPaymentMethod.Coins)
-        && economyService.CanAfford(continueOffer.coinCost);
-
-    public bool CanContinueWithAd =>
-        IsContinueEligible
-        && continueOffer.Allows(OfferPaymentMethod.RewardedAd)
-        && adsService.IsRewardedAdAvailable;
-
-    private bool IsContinueEligible =>
-        levelManager.IsLevelEnded
-        && ContinueMethodUsed == ContinueMethodUsed.None
-        && !isAdContinueInProgress;
-
-    public LevelContinueService(
-        ILevelManager levelManager,
-        IEconomyService economyService,
-        IAdsService adsService,
-        ShopOffer continueOffer)
+    public class LevelContinueService : ILevelContinueService
     {
-        this.levelManager = levelManager;
-        this.economyService = economyService;
-        this.adsService = adsService;
-        this.continueOffer = continueOffer;
-    }
+        private readonly ILevelManager levelManager;
+        private readonly IEconomyService economyService;
+        private readonly IAdsService adsService;
+        private readonly ShopOffer continueOffer;
+        private bool isAdContinueInProgress;
 
-    public bool TryContinueWithCoins()
-    {
-        if (!CanContinueWithCoins)
-            return false;
+        public ContinueMethodUsed ContinueMethodUsed { get; private set; } = ContinueMethodUsed.None;
 
-        if (!economyService.TrySpendCoins(continueOffer.coinCost, continueOffer.offerId, out _))
-            return false;
+        public bool CanContinueWithCoins =>
+            IsContinueEligible
+            && continueOffer.Allows(OfferPaymentMethod.Coins)
+            && economyService.CanAfford(continueOffer.coinCost);
 
-        levelManager.GrantExtraMoves(continueOffer.rewardAmount);
-        ContinueMethodUsed = ContinueMethodUsed.Coins;
-        return true;
-    }
+        public bool CanContinueWithAd =>
+            IsContinueEligible
+            && continueOffer.Allows(OfferPaymentMethod.RewardedAd)
+            && adsService.IsRewardedAdAvailable;
 
-    public async UniTask<AdContinueResult> TryContinueWithAdAsync(CancellationToken cancellationToken = default)
-    {
-        if (!CanContinueWithAd)
-            return AdContinueResult.NotEligible;
+        private bool IsContinueEligible =>
+            levelManager.IsLevelEnded
+            && ContinueMethodUsed == ContinueMethodUsed.None
+            && !isAdContinueInProgress;
 
-        isAdContinueInProgress = true;
-        RewardedAdResult adResult;
-        try
+        public LevelContinueService(
+            ILevelManager levelManager,
+            IEconomyService economyService,
+            IAdsService adsService,
+            ShopOffer continueOffer)
         {
-            adResult = await adsService.ShowRewardedAdAsync(cancellationToken);
-        }
-        finally
-        {
-            isAdContinueInProgress = false;
+            this.levelManager = levelManager;
+            this.economyService = economyService;
+            this.adsService = adsService;
+            this.continueOffer = continueOffer;
         }
 
-        switch (adResult)
+        public bool TryContinueWithCoins()
         {
-            case RewardedAdResult.Rewarded:
-                // The attempt may have ended another way while the ad was up (restart, scene exit).
-                if (!levelManager.IsLevelEnded || ContinueMethodUsed != ContinueMethodUsed.None)
-                    return AdContinueResult.NotEligible;
+            if (!CanContinueWithCoins)
+                return false;
 
-                levelManager.GrantExtraMoves(continueOffer.rewardAmount);
-                ContinueMethodUsed = ContinueMethodUsed.Ad;
-                return AdContinueResult.Continued;
-            case RewardedAdResult.Dismissed:
-                return AdContinueResult.Dismissed;
-            default:
-                return AdContinueResult.Unavailable;
+            if (!economyService.TrySpendCoins(continueOffer.coinCost, continueOffer.offerId, out _))
+                return false;
+
+            levelManager.GrantExtraMoves(continueOffer.rewardAmount);
+            ContinueMethodUsed = ContinueMethodUsed.Coins;
+            return true;
+        }
+
+        public async UniTask<AdContinueResult> TryContinueWithAdAsync(CancellationToken cancellationToken = default)
+        {
+            if (!CanContinueWithAd)
+                return AdContinueResult.NotEligible;
+
+            isAdContinueInProgress = true;
+            RewardedAdResult adResult;
+            try
+            {
+                adResult = await adsService.ShowRewardedAdAsync(cancellationToken);
+            }
+            finally
+            {
+                isAdContinueInProgress = false;
+            }
+
+            switch (adResult)
+            {
+                case RewardedAdResult.Rewarded:
+                    // The attempt may have ended another way while the ad was up (restart, scene exit).
+                    if (!levelManager.IsLevelEnded || ContinueMethodUsed != ContinueMethodUsed.None)
+                        return AdContinueResult.NotEligible;
+
+                    levelManager.GrantExtraMoves(continueOffer.rewardAmount);
+                    ContinueMethodUsed = ContinueMethodUsed.Ad;
+                    return AdContinueResult.Continued;
+                case RewardedAdResult.Dismissed:
+                    return AdContinueResult.Dismissed;
+                default:
+                    return AdContinueResult.Unavailable;
+            }
         }
     }
 }

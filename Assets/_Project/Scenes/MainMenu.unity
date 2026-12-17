@@ -152,7 +152,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 24043fae3e395a2468a7eb877bb6204a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PerformanceManager
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Game.Performance.PerformanceManager
   lowEnd: {fileID: 11400000, guid: dbed7d64213b873438fb84ff96c006a8, type: 2}
   highEnd: {fileID: 11400000, guid: 74c827abb5b174d448d7c8fe3b8df81b, type: 2}
 --- !u!4 &863523368

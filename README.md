@@ -40,7 +40,7 @@ Loader -> MainMenu (MenuLifetimeScope)
 Loader (optional interstitial gate) -> PlayScene (GameLifetimeScope)
 ```
 
-Board mutations serialize through `CommandInvoker` and `ICommand` implementations. Live-service hooks enter at level events (start/complete/fail) and Loader transitions (interstitials).
+Code is split into four assemblies: `PocketMatch.Core` (board and match rules, level data; engine-only), `PocketMatch.Runtime`, `PocketMatch.Editor`, and `PocketMatch.Tests`. Board mutations serialize through `CommandInvoker` and `ICommand` implementations. Live-service hooks enter at level events (start/complete/fail) and Loader transitions (interstitials).
 
 Details: [docs/architecture.md](docs/architecture.md)
 

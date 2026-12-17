@@ -1,43 +1,48 @@
 using UnityEngine;
 using VContainer;
+using PocketMatch.Audio;
+using PocketMatch.UI.Views;
 
-public class UIAudioPlayer : MonoBehaviour
+namespace PocketMatch.UI
 {
-    [SerializeField] AudioSource audioSource;
-
-    [SerializeField] private AudioCue openMenuSFX;
-    [SerializeField] private AudioCue closeMenuSFX;
-    [SerializeField] private AudioCue buttonPressSFX;
-
-    private UIMenu uiMenu;
-    private IAudioService audioService;
-
-    [Inject]
-    public void Construct(IAudioService audioService)
+    public class UIAudioPlayer : MonoBehaviour
     {
-        this.audioService = audioService;
-    }
+        [SerializeField] AudioSource audioSource;
 
-    void Start()
-    {
-        uiMenu = GetComponent<UIMenu>();
+        [SerializeField] private AudioCue openMenuSFX;
+        [SerializeField] private AudioCue closeMenuSFX;
+        [SerializeField] private AudioCue buttonPressSFX;
 
-        uiMenu.MenuOpened += OnMenuOpened;
-        uiMenu.MenuClosed += OnMenuClosed;
-        uiMenu.ButtonPressed += OnButtonClicked;
-    }
+        private UIMenu uiMenu;
+        private IAudioService audioService;
 
-    private void OnMenuOpened() => audioService.Play(openMenuSFX, audioSource);
-    private void OnMenuClosed() => audioService.Play(closeMenuSFX, audioSource);
-    private void OnButtonClicked() => audioService.Play(buttonPressSFX, audioSource);
+        [Inject]
+        public void Construct(IAudioService audioService)
+        {
+            this.audioService = audioService;
+        }
 
-    private void OnDestroy()
-    {
-        if (uiMenu == null)
-            return;
+        void Start()
+        {
+            uiMenu = GetComponent<UIMenu>();
 
-        uiMenu.MenuOpened -= OnMenuOpened;
-        uiMenu.MenuClosed -= OnMenuClosed;
-        uiMenu.ButtonPressed -= OnButtonClicked;
+            uiMenu.MenuOpened += OnMenuOpened;
+            uiMenu.MenuClosed += OnMenuClosed;
+            uiMenu.ButtonPressed += OnButtonClicked;
+        }
+
+        private void OnMenuOpened() => audioService.Play(openMenuSFX, audioSource);
+        private void OnMenuClosed() => audioService.Play(closeMenuSFX, audioSource);
+        private void OnButtonClicked() => audioService.Play(buttonPressSFX, audioSource);
+
+        private void OnDestroy()
+        {
+            if (uiMenu == null)
+                return;
+
+            uiMenu.MenuOpened -= OnMenuOpened;
+            uiMenu.MenuClosed -= OnMenuClosed;
+            uiMenu.ButtonPressed -= OnButtonClicked;
+        }
     }
 }

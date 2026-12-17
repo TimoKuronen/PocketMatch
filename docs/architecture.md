@@ -24,7 +24,7 @@ Cold start
 
 `SceneLoader` (`ISceneLoader`) runs every transition. `LoaderEntry` is the loader scene's scope: it creates the app-wide scope at cold start, fills the progress bar, and starts the pending load.
 
-In the Unity Editor, `EditorBootstrapper` forces Play Mode to start from `Loader` when the open scene is in the build list.
+In the Unity Editor, `EditorBootstrapper` (Editor assembly) forces Play Mode to start from `Loader` when the open scene is in the build list, and `SceneLoader` reads the scene that was open from `SessionState`.
 
 ```mermaid
 flowchart LR
@@ -49,6 +49,34 @@ flowchart LR
 | `LoaderEntry` | Loader scene | Progress bar, start of the pending load |
 
 Services register through VContainer with constructor injection; scene components receive their dependencies through an `[Inject]` method.
+
+## Code layout
+
+Scripts sit under `Assets/Scripts/`, one folder per feature. A folder's namespace is `PocketMatch.` followed by its path, so `Assets/Scripts/Game/Commands/` is `PocketMatch.Game.Commands`.
+
+| Folder | Holds |
+|--------|-------|
+| `Game/` | Board, session, level flow, scene components; subfolders `Commands/`, `Effects/`, `TilePowers/`, `Performance/` |
+| `Game/Rules/` | Match detection, potential moves, board generation, level data and validation, objectives |
+| `UI/` | Menu stack; `Views/` for views and `Presenters/` for presenters and level navigation |
+| `Economy/` | Wallet, level earnings, continue offer |
+| `Save/` | Local save, cloud save provider, conflict resolution, level progress |
+| `Monetization/` | Ad service, controllers, retry policy, simulation |
+| `Analytics/` | Event dictionary, service, consent, transport |
+| `Audio/`, `Localization/`, `Backend/` | Cue-based audio, localization lookup, Unity Gaming Services and remote tunables |
+| `SceneLoading/`, `DI/` | Scene transitions and the VContainer scopes |
+| `Diagnostics/` | Debug panel, ad diagnostics, build info |
+
+Four assemblies enforce the layering:
+
+| Assembly | Folder | References |
+|----------|--------|------------|
+| `PocketMatch.Core` | `Assets/Scripts/Game/Rules/` | Engine only: no UI, DOTween, SDK, or other first-party assembly |
+| `PocketMatch.Runtime` | `Assets/Scripts/` | Core, VContainer, UniTask, DOTween, Addressables, UI, Unity Gaming Services, LevelPlay, Localization |
+| `PocketMatch.Editor` | `Assets/Editor/` | Core and Runtime; Editor platform only |
+| `PocketMatch.Tests` | `Assets/Tests/` | Core, Runtime, and Editor; Edit Mode tests |
+
+Runtime never references the Editor assembly. The Editor's play-mode start hook hands the open scene's name to `SceneLoader` through `SessionState`. DOTween's extension modules compile as their own `DOTween.Modules` assembly so the first-party assemblies can use them.
 
 ## Core services
 

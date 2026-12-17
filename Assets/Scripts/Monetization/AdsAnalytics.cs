@@ -1,32 +1,36 @@
 using System;
 using System.Collections.Generic;
+using PocketMatch.Analytics;
 
-/// <summary>Builds and sends the ad impression event. Analytics failures never reach ad flow.</summary>
-public sealed class AdsAnalytics
+namespace PocketMatch.Monetization
 {
-    private readonly IAnalyticsService analytics;
-    private readonly AdsLogger log;
-
-    public AdsAnalytics(IAnalyticsService analytics, AdsLogger log)
+    /// <summary>Builds and sends the ad impression event. Analytics failures never reach ad flow.</summary>
+    public sealed class AdsAnalytics
     {
-        this.analytics = analytics;
-        this.log = log;
-    }
+        private readonly IAnalyticsService analytics;
+        private readonly AdsLogger log;
 
-    public void Watched(string adFormat, string placement, string result)
-    {
-        try
+        public AdsAnalytics(IAnalyticsService analytics, AdsLogger log)
         {
-            analytics?.LogEvent(AnalyticsEvents.AdImpression, new Dictionary<string, object>
-            {
-                { "ad_format", adFormat },
-                { "placement", placement },
-                { "result", result }
-            });
+            this.analytics = analytics;
+            this.log = log;
         }
-        catch (Exception e)
+
+        public void Watched(string adFormat, string placement, string result)
         {
-            log.Warn($"Failed to log event {AnalyticsEvents.AdImpression}: {e.Message}");
+            try
+            {
+                analytics?.LogEvent(AnalyticsEvents.AdImpression, new Dictionary<string, object>
+                {
+                    { "ad_format", adFormat },
+                    { "placement", placement },
+                    { "result", result }
+                });
+            }
+            catch (Exception e)
+            {
+                log.Warn($"Failed to log event {AnalyticsEvents.AdImpression}: {e.Message}");
+            }
         }
     }
 }

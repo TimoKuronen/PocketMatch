@@ -3,35 +3,38 @@ using UnityEngine;
 using System;
 using System.Reflection;
 
-public static class CIResolveDependencies
+namespace PocketMatch.Editor.CI
 {
-    [MenuItem("CI/Resolve Android Dependencies")]
-    public static void Resolve()
+    public static class CIResolveDependencies
     {
-        var resolverType = Type.GetType(
-            "GooglePlayServices.PlayServicesResolver, Google.JarResolver");
-
-        if (resolverType == null)
+        [MenuItem("CI/Resolve Android Dependencies")]
+        public static void Resolve()
         {
-            Debug.LogError("EDM Resolver not found");
-            return;
+            var resolverType = Type.GetType(
+                "GooglePlayServices.PlayServicesResolver, Google.JarResolver");
+
+            if (resolverType == null)
+            {
+                Debug.LogError("EDM Resolver not found");
+                return;
+            }
+
+            var method = resolverType.GetMethod(
+                "ResolveSync",
+                BindingFlags.Static | BindingFlags.Public,
+                null,
+                new[] { typeof(bool) },
+                null);
+
+            if (method == null)
+            {
+                Debug.LogError("ResolveSync method not found");
+                return;
+            }
+
+            method.Invoke(null, new object[] { true });
+
+            Debug.Log("Android dependencies resolved successfully");
         }
-
-        var method = resolverType.GetMethod(
-            "ResolveSync",
-            BindingFlags.Static | BindingFlags.Public,
-            null,
-            new[] { typeof(bool) },
-            null);
-
-        if (method == null)
-        {
-            Debug.LogError("ResolveSync method not found");
-            return;
-        }
-
-        method.Invoke(null, new object[] { true });
-
-        Debug.Log("Android dependencies resolved successfully");
     }
 }

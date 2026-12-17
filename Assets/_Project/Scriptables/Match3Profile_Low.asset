@@ -11,6 +11,6 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1901bbaa8d4dc934c989f2f02ad2360c, type: 3}
   m_Name: Match3Profile_Low
-  m_EditorClassIdentifier: Assembly-CSharp::Match3PerformanceProfile
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Game.Performance.Match3PerformanceProfile
   targetFrameRate: 30
   lodBias: 0.6

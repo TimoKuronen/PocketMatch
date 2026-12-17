@@ -5,100 +5,104 @@ using Newtonsoft.Json.Linq;
 using Unity.Services.RemoteConfig;
 using UnityEngine;
 using VContainer.Unity;
+using PocketMatch.Save;
 
-/// <summary>
-/// Serves tunables from Unity Remote Config. Starts from the last cached payload (or the baked-in defaults),
-/// fetches in the background once signed in, and stores the result for the next launch.
-/// </summary>
-public sealed class UgsTunables : ITunables, IStartable
+namespace PocketMatch.Backend
 {
-    private const string CacheFile = "tunables_cache.json";
-
-    private struct UserAttributes { }
-    private struct AppAttributes { }
-
-    private readonly IUgsInitializer ugs;
-    private TunableValues current = new TunableValues();
-
-    private static string CachePath => Path.Combine(Application.persistentDataPath, CacheFile);
-
-    public UgsTunables(IUgsInitializer ugs)
+    /// <summary>
+    /// Serves tunables from Unity Remote Config. Starts from the last cached payload (or the baked-in defaults),
+    /// fetches in the background once signed in, and stores the result for the next launch.
+    /// </summary>
+    public sealed class UgsTunables : ITunables, IStartable
     {
-        this.ugs = ugs;
-    }
+        private const string CacheFile = "tunables_cache.json";
 
-    public int ContinueCoinCost => current.continueCoinCost;
-    public int ContinueExtraMoves => current.continueExtraMoves;
-    public bool InterstitialsEnabled => current.interstitialsEnabled;
-    public int Level1MoveLimit => current.level1MoveLimit;
+        private struct UserAttributes { }
+        private struct AppAttributes { }
 
-    public void Start()
-    {
-        LoadCache();
-        FetchAsync().Forget();
-    }
+        private readonly IUgsInitializer ugs;
+        private TunableValues current = new TunableValues();
 
-    private async UniTaskVoid FetchAsync()
-    {
-        try
+        private static string CachePath => Path.Combine(Application.persistentDataPath, CacheFile);
+
+        public UgsTunables(IUgsInitializer ugs)
         {
-            if (!await ugs.EnsureSignedInAsync())
-                return;
-
-            var config = await RemoteConfigService.Instance.FetchConfigsAsync(new UserAttributes(), new AppAttributes());
-            var fetched = TunableValues.Read(key => RawValue(config.config, key), current);
-            current = fetched;
-            SaveCache(fetched);
+            this.ugs = ugs;
         }
-        catch (Exception e)
-        {
-            Debug.LogWarning($"[Tunables] Remote Config fetch failed, keeping current values: {e.Message}");
-        }
-    }
 
-    private static object RawValue(JObject config, string key)
-    {
-        return config != null && config.TryGetValue(key, out var token) && token is JValue value ? value.Value : null;
-    }
+        public int ContinueCoinCost => current.continueCoinCost;
+        public int ContinueExtraMoves => current.continueExtraMoves;
+        public bool InterstitialsEnabled => current.interstitialsEnabled;
+        public int Level1MoveLimit => current.level1MoveLimit;
 
-    private void LoadCache()
-    {
-        try
+        public void Start()
         {
-            if (!File.Exists(CachePath))
-                return;
+            LoadCache();
+            FetchAsync().Forget();
+        }
 
-            var cached = JsonUtility.FromJson<TunableValues>(File.ReadAllText(CachePath));
-            if (cached != null)
-                current = TunableValues.Read(key => CachedValue(cached, key), current);
-        }
-        catch (Exception e)
+        private async UniTaskVoid FetchAsync()
         {
-            Debug.LogWarning($"[Tunables] Cache unreadable, using defaults: {e.Message}");
-        }
-    }
+            try
+            {
+                if (!await ugs.EnsureSignedInAsync())
+                    return;
 
-    private static object CachedValue(TunableValues cached, string key)
-    {
-        switch (key)
-        {
-            case TunableValues.ContinueCoinCostKey: return cached.continueCoinCost;
-            case TunableValues.ContinueExtraMovesKey: return cached.continueExtraMoves;
-            case TunableValues.InterstitialsEnabledKey: return cached.interstitialsEnabled;
-            case TunableValues.Level1MoveLimitKey: return cached.level1MoveLimit;
-            default: return null;
+                var config = await RemoteConfigService.Instance.FetchConfigsAsync(new UserAttributes(), new AppAttributes());
+                var fetched = TunableValues.Read(key => RawValue(config.config, key), current);
+                current = fetched;
+                SaveCache(fetched);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[Tunables] Remote Config fetch failed, keeping current values: {e.Message}");
+            }
         }
-    }
 
-    private static void SaveCache(TunableValues values)
-    {
-        try
+        private static object RawValue(JObject config, string key)
         {
-            AtomicFile.Write(CachePath, JsonUtility.ToJson(values));
+            return config != null && config.TryGetValue(key, out var token) && token is JValue value ? value.Value : null;
         }
-        catch (Exception e)
+
+        private void LoadCache()
         {
-            Debug.LogWarning($"[Tunables] Cache write failed: {e.Message}");
+            try
+            {
+                if (!File.Exists(CachePath))
+                    return;
+
+                var cached = JsonUtility.FromJson<TunableValues>(File.ReadAllText(CachePath));
+                if (cached != null)
+                    current = TunableValues.Read(key => CachedValue(cached, key), current);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[Tunables] Cache unreadable, using defaults: {e.Message}");
+            }
+        }
+
+        private static object CachedValue(TunableValues cached, string key)
+        {
+            switch (key)
+            {
+                case TunableValues.ContinueCoinCostKey: return cached.continueCoinCost;
+                case TunableValues.ContinueExtraMovesKey: return cached.continueExtraMoves;
+                case TunableValues.InterstitialsEnabledKey: return cached.interstitialsEnabled;
+                case TunableValues.Level1MoveLimitKey: return cached.level1MoveLimit;
+                default: return null;
+            }
+        }
+
+        private static void SaveCache(TunableValues values)
+        {
+            try
+            {
+                AtomicFile.Write(CachePath, JsonUtility.ToJson(values));
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[Tunables] Cache write failed: {e.Message}");
+            }
         }
     }
 }

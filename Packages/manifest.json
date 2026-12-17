@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask",
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#64285ae060c9fe2aeb2a73b076b160939ce3be1a",
     "com.unity.addressables": "2.10.3",
     "com.unity.device-simulator.devices": "1.0.1",
     "com.unity.feature.2d": "2.0.2",
@@ -9,9 +9,11 @@
     "com.unity.localization": "1.5.14",
     "com.unity.memoryprofiler": "1.2.1",
     "com.unity.mobile.android-logcat": "1.4.7",
+    "com.unity.nuget.newtonsoft-json": "3.2.2",
     "com.unity.remote-config": "4.3.0",
     "com.unity.render-pipelines.universal": "17.3.0",
     "com.unity.services.analytics": "6.3.0",
+    "com.unity.services.authentication": "3.8.1",
     "com.unity.services.cloudsave": "3.4.2",
     "com.unity.services.core": "1.19.0",
     "com.unity.services.levelplay": "9.6.0",

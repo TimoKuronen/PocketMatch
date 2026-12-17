@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ff8a5fb870bd995479b0a5eb176570c0, type: 3}
   m_Name: ContinueExtraMoves
-  m_EditorClassIdentifier: Assembly-CSharp::ShopOffer
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Economy.ShopOffer
   offerId: continue_extra_moves
   coinCost: 300
   rewardType: 0

@@ -5,82 +5,85 @@ using Unity.Services.Core;
 using Unity.Services.Core.Environments;
 using UnityEngine;
 
-/// <summary>
-/// Editor and development builds use the development environment so test data stays apart from release data.
-/// </summary>
-public sealed class UgsInitializer : IUgsInitializer
+namespace PocketMatch.Backend
 {
-    private const string DevelopmentEnvironment = "development";
-    private const string ProductionEnvironment = "production";
-
-    private UniTask<bool> pending;
-    private bool started;
-    private UniTask<bool> pendingSignIn;
-    private bool signInStarted;
-
-    public UniTask<bool> InitializeAsync()
+    /// <summary>
+    /// Editor and development builds use the development environment so test data stays apart from release data.
+    /// </summary>
+    public sealed class UgsInitializer : IUgsInitializer
     {
-        if (!started)
+        private const string DevelopmentEnvironment = "development";
+        private const string ProductionEnvironment = "production";
+
+        private UniTask<bool> pending;
+        private bool started;
+        private UniTask<bool> pendingSignIn;
+        private bool signInStarted;
+
+        public UniTask<bool> InitializeAsync()
         {
-            started = true;
-            pending = RunAsync().Preserve();
+            if (!started)
+            {
+                started = true;
+                pending = RunAsync().Preserve();
+            }
+
+            return pending;
         }
 
-        return pending;
-    }
-
-    public UniTask<bool> EnsureSignedInAsync()
-    {
-        if (!signInStarted)
+        public UniTask<bool> EnsureSignedInAsync()
         {
-            signInStarted = true;
-            pendingSignIn = SignInAsync().Preserve();
+            if (!signInStarted)
+            {
+                signInStarted = true;
+                pendingSignIn = SignInAsync().Preserve();
+            }
+
+            return pendingSignIn;
         }
 
-        return pendingSignIn;
-    }
-
-    private async UniTask<bool> SignInAsync()
-    {
-        try
+        private async UniTask<bool> SignInAsync()
         {
-            if (!await InitializeAsync())
+            try
+            {
+                if (!await InitializeAsync())
+                {
+                    signInStarted = false;
+                    return false;
+                }
+
+                if (!AuthenticationService.Instance.IsSignedIn)
+                    await AuthenticationService.Instance.SignInAnonymouslyAsync();
+
+                return true;
+            }
+            catch (Exception e)
             {
                 signInStarted = false;
+                Debug.LogWarning($"[UGS] Anonymous sign-in failed: {e.Message}");
                 return false;
             }
-
-            if (!AuthenticationService.Instance.IsSignedIn)
-                await AuthenticationService.Instance.SignInAnonymouslyAsync();
-
-            return true;
         }
-        catch (Exception e)
-        {
-            signInStarted = false;
-            Debug.LogWarning($"[UGS] Anonymous sign-in failed: {e.Message}");
-            return false;
-        }
-    }
 
-    private async UniTask<bool> RunAsync()
-    {
-        try
+        private async UniTask<bool> RunAsync()
         {
-            if (UnityServices.State != ServicesInitializationState.Initialized)
+            try
             {
-                var options = new InitializationOptions()
-                    .SetEnvironmentName(Debug.isDebugBuild ? DevelopmentEnvironment : ProductionEnvironment);
-                await UnityServices.InitializeAsync(options);
-            }
+                if (UnityServices.State != ServicesInitializationState.Initialized)
+                {
+                    var options = new InitializationOptions()
+                        .SetEnvironmentName(Debug.isDebugBuild ? DevelopmentEnvironment : ProductionEnvironment);
+                    await UnityServices.InitializeAsync(options);
+                }
 
-            return true;
-        }
-        catch (Exception e)
-        {
-            started = false;
-            Debug.LogWarning($"[UGS] Initialization failed: {e.Message}");
-            return false;
+                return true;
+            }
+            catch (Exception e)
+            {
+                started = false;
+                Debug.LogWarning($"[UGS] Initialization failed: {e.Message}");
+                return false;
+            }
         }
     }
 }

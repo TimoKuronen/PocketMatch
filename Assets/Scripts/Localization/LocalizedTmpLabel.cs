@@ -1,66 +1,69 @@
 using TMPro;
 using UnityEngine;
 
-/// <summary>
-/// Binds a TMP label to a UI string table key and refreshes when the selected locale changes.
-/// </summary>
-[DisallowMultipleComponent]
-[RequireComponent(typeof(TextMeshProUGUI))]
-public sealed class LocalizedTmpLabel : MonoBehaviour
+namespace PocketMatch.Localization
 {
-    [SerializeField] private string entryKey;
-    [SerializeField] private TextMeshProUGUI target;
-
-    private ILocalizationService localization;
-
-    private void Awake()
+    /// <summary>
+    /// Binds a TMP label to a UI string table key and refreshes when the selected locale changes.
+    /// </summary>
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(TextMeshProUGUI))]
+    public sealed class LocalizedTmpLabel : MonoBehaviour
     {
-        if (target == null)
-            target = GetComponent<TextMeshProUGUI>();
-    }
+        [SerializeField] private string entryKey;
+        [SerializeField] private TextMeshProUGUI target;
 
-    private void OnEnable()
-    {
-        TryBind();
-    }
+        private ILocalizationService localization;
 
-    private void Start()
-    {
-        if (localization == null)
+        private void Awake()
+        {
+            if (target == null)
+                target = GetComponent<TextMeshProUGUI>();
+        }
+
+        private void OnEnable()
+        {
             TryBind();
-    }
+        }
 
-    private void OnDisable()
-    {
-        if (localization == null)
-            return;
+        private void Start()
+        {
+            if (localization == null)
+                TryBind();
+        }
 
-        localization.LocaleChanged -= OnLocaleChanged;
-        localization = null;
-    }
+        private void OnDisable()
+        {
+            if (localization == null)
+                return;
 
-    private void TryBind()
-    {
-        if (localization != null)
-            return;
+            localization.LocaleChanged -= OnLocaleChanged;
+            localization = null;
+        }
 
-        if (!LocalizationServiceAccess.TryGet(out localization))
-            return;
+        private void TryBind()
+        {
+            if (localization != null)
+                return;
 
-        localization.LocaleChanged += OnLocaleChanged;
-        ApplyText();
-    }
+            if (!LocalizationServiceAccess.TryGet(out localization))
+                return;
 
-    private void OnLocaleChanged()
-    {
-        ApplyText();
-    }
+            localization.LocaleChanged += OnLocaleChanged;
+            ApplyText();
+        }
 
-    private void ApplyText()
-    {
-        if (target == null || string.IsNullOrEmpty(entryKey) || localization == null || !localization.IsReady)
-            return;
+        private void OnLocaleChanged()
+        {
+            ApplyText();
+        }
 
-        target.text = localization.Get(entryKey);
+        private void ApplyText()
+        {
+            if (target == null || string.IsNullOrEmpty(entryKey) || localization == null || !localization.IsReady)
+                return;
+
+            target.text = localization.Get(entryKey);
+        }
     }
 }

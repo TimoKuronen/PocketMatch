@@ -2,79 +2,82 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-/// <summary>
-/// Builds distance-based waves of grid positions for staggered power VFX.
-/// </summary>
-public static class StaggerOrderUtility
+namespace PocketMatch.Game.Effects
 {
-    public enum LineAxis
-    {
-        Horizontal,
-        Vertical
-    }
-
     /// <summary>
-    /// Groups line-clear targets by distance from origin along the clear axis.
-    /// Origin (distance 0) fires first, then expanding rings outward.
+    /// Builds distance-based waves of grid positions for staggered power VFX.
     /// </summary>
-    public static List<List<Vector2Int>> BuildLineWaves(
-        IEnumerable<Vector2Int> targets,
-        Vector2Int origin,
-        LineAxis axis)
+    public static class StaggerOrderUtility
     {
-        var buckets = new Dictionary<int, List<Vector2Int>>();
-
-        foreach (var pos in targets)
+        public enum LineAxis
         {
-            int distance = axis == LineAxis.Horizontal
-                ? Mathf.Abs(pos.x - origin.x)
-                : Mathf.Abs(pos.y - origin.y);
-
-            if (!buckets.TryGetValue(distance, out var list))
-            {
-                list = new List<Vector2Int>();
-                buckets[distance] = list;
-            }
-
-            list.Add(pos);
+            Horizontal,
+            Vertical
         }
 
-        var waves = new List<List<Vector2Int>>();
-
-        foreach (var distance in buckets.Keys.OrderBy(d => d))
-            waves.Add(buckets[distance]);
-
-        return waves;
-    }
-
-    /// <summary>
-    /// Groups rainbow targets by Chebyshev distance from origin.
-    /// Origin (distance 0) fires first so activation reads immediately, then expanding rings.
-    /// </summary>
-    public static List<List<Vector2Int>> BuildRainbowWaves(
-        IEnumerable<Vector2Int> targets,
-        Vector2Int origin)
-    {
-        var buckets = new Dictionary<int, List<Vector2Int>>();
-
-        foreach (var pos in targets)
+        /// <summary>
+        /// Groups line-clear targets by distance from origin along the clear axis.
+        /// Origin (distance 0) fires first, then expanding rings outward.
+        /// </summary>
+        public static List<List<Vector2Int>> BuildLineWaves(
+            IEnumerable<Vector2Int> targets,
+            Vector2Int origin,
+            LineAxis axis)
         {
-            int distance = Mathf.Max(Mathf.Abs(pos.x - origin.x), Mathf.Abs(pos.y - origin.y));
+            var buckets = new Dictionary<int, List<Vector2Int>>();
 
-            if (!buckets.TryGetValue(distance, out var list))
+            foreach (var pos in targets)
             {
-                list = new List<Vector2Int>();
-                buckets[distance] = list;
+                int distance = axis == LineAxis.Horizontal
+                    ? Mathf.Abs(pos.x - origin.x)
+                    : Mathf.Abs(pos.y - origin.y);
+
+                if (!buckets.TryGetValue(distance, out var list))
+                {
+                    list = new List<Vector2Int>();
+                    buckets[distance] = list;
+                }
+
+                list.Add(pos);
             }
 
-            list.Add(pos);
+            var waves = new List<List<Vector2Int>>();
+
+            foreach (var distance in buckets.Keys.OrderBy(d => d))
+                waves.Add(buckets[distance]);
+
+            return waves;
         }
 
-        var waves = new List<List<Vector2Int>>();
+        /// <summary>
+        /// Groups rainbow targets by Chebyshev distance from origin.
+        /// Origin (distance 0) fires first so activation reads immediately, then expanding rings.
+        /// </summary>
+        public static List<List<Vector2Int>> BuildRainbowWaves(
+            IEnumerable<Vector2Int> targets,
+            Vector2Int origin)
+        {
+            var buckets = new Dictionary<int, List<Vector2Int>>();
 
-        foreach (var distance in buckets.Keys.OrderBy(d => d))
-            waves.Add(buckets[distance]);
+            foreach (var pos in targets)
+            {
+                int distance = Mathf.Max(Mathf.Abs(pos.x - origin.x), Mathf.Abs(pos.y - origin.y));
 
-        return waves;
+                if (!buckets.TryGetValue(distance, out var list))
+                {
+                    list = new List<Vector2Int>();
+                    buckets[distance] = list;
+                }
+
+                list.Add(pos);
+            }
+
+            var waves = new List<List<Vector2Int>>();
+
+            foreach (var distance in buckets.Keys.OrderBy(d => d))
+                waves.Add(buckets[distance]);
+
+            return waves;
+        }
     }
 }

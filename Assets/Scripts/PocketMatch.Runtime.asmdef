@@ -1,0 +1,32 @@
+{
+    "name": "PocketMatch.Runtime",
+    "rootNamespace": "PocketMatch",
+    "references": [
+        "PocketMatch.Core",
+        "UniTask",
+        "VContainer",
+        "DOTween.Modules",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "Unity.InputSystem",
+        "Unity.Addressables",
+        "Unity.ResourceManager",
+        "Unity.LevelPlay",
+        "Unity.Services.Core",
+        "Unity.Services.Core.Environments",
+        "Unity.Services.Authentication",
+        "Unity.Services.CloudSave",
+        "Unity.Services.Analytics",
+        "Unity.Services.RemoteConfig",
+        "Unity.Localization"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,25 +1,29 @@
 using System.Reflection;
 using UnityEditor;
 using UnityEngine;
+using PocketMatch.Diagnostics;
 
-[CustomEditor(typeof(UnityEngine.Object), true)]
-public class ButtonEditor : Editor
+namespace PocketMatch.Editor.Tools
 {
-    public override void OnInspectorGUI()
+    [CustomEditor(typeof(UnityEngine.Object), true)]
+    public class ButtonEditor : UnityEditor.Editor
     {
-        DrawDefaultInspector();
-
-        var targetObject = target;
-        var methods = targetObject.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-
-        foreach (var method in methods)
+        public override void OnInspectorGUI()
         {
-            var attributes = method.GetCustomAttributes(typeof(ButtonAttribute), true);
-            if (attributes.Length > 0)
+            DrawDefaultInspector();
+
+            var targetObject = target;
+            var methods = targetObject.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+            foreach (var method in methods)
             {
-                if (GUILayout.Button(method.Name))
+                var attributes = method.GetCustomAttributes(typeof(ButtonAttribute), true);
+                if (attributes.Length > 0)
                 {
-                    method.Invoke(targetObject, null);
+                    if (GUILayout.Button(method.Name))
+                    {
+                        method.Invoke(targetObject, null);
+                    }
                 }
             }
         }

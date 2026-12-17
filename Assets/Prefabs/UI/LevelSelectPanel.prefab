@@ -149,7 +149,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.menu.levels_title
   target: {fileID: 493570110554873843}
 --- !u!1 &2219885653936219340
@@ -319,7 +319,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: af6d4de2defb3de4a90da9c27425f92c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::UIAudioPlayer
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.UI.UIAudioPlayer
   audioSource: {fileID: 0}
   openMenuSFX: {fileID: 11400000, guid: 13a0e9f443590ca41b2c6414dac0251a, type: 2}
   closeMenuSFX: {fileID: 11400000, guid: 29ae0251fd8c1e0489398ec4ae289beb, type: 2}
@@ -335,7 +335,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9ddec495e3643fc44b6faac548369a15, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LevelSelectPanel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.UI.Views.LevelSelectPanel
   menuPanel: {fileID: 3481155592523713296}
   menuType: 6
   backButton: {fileID: 433844865571312083}
@@ -1252,7 +1252,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.common.back
   target: {fileID: 510294317772011376}
 --- !u!224 &5584907805596781055 stripped

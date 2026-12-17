@@ -553,7 +553,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 92180f85e5da7db4b9018d05c5f3e421, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::VFXCameraSync
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Game.Effects.VFXCameraSync
   mainCamera: {fileID: 594297178}
   syncPosition: 1
   syncRotation: 1

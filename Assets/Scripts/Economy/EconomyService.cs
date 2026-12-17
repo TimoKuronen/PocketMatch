@@ -2,86 +2,91 @@ using System;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
+using PocketMatch.Game;
+using PocketMatch.Save;
 
-public class EconomyService : IEconomyService, IStartable, IDisposable
+namespace PocketMatch.Economy
 {
-    private readonly ISaveService saveService;
-    private readonly ILevelEvents levelEvents;
-
-    public int Balance => saveService.PlayerData.coins;
-
-    public event Action<int> BalanceChanged;
-    public event Action<CoinsSpentEventArgs> CoinsSpent;
-
-    public EconomyService(ISaveService saveService, ILevelEvents levelEvents)
+    public class EconomyService : IEconomyService, IStartable, IDisposable
     {
-        this.levelEvents = levelEvents;
-        this.saveService = saveService;
-    }
+        private readonly ISaveService saveService;
+        private readonly ILevelEvents levelEvents;
 
-    public void Start()
-    {
-        levelEvents.LevelCompleted += OnLevelCompleted;
-        saveService.PlayerDataReplaced += OnPlayerDataReplaced;
-    }
+        public int Balance => saveService.PlayerData.coins;
 
-    private void OnPlayerDataReplaced()
-    {
-        BalanceChanged?.Invoke(Balance);
-    }
+        public event Action<int> BalanceChanged;
+        public event Action<CoinsSpentEventArgs> CoinsSpent;
 
-    private void OnLevelCompleted(object sender, LevelCompletedEventArgs e)
-    {
-        if (e.TotalScore <= 0)
-            return;
-
-        AddCoins(e.TotalScore, "level_complete");
-    }
-
-    public bool CanAfford(int amount) => amount >= 0 && Balance >= amount;
-
-    public bool TrySpendCoins(int amount, string reason, out int newBalance)
-    {
-        newBalance = Balance;
-
-        if (amount <= 0)
+        public EconomyService(ISaveService saveService, ILevelEvents levelEvents)
         {
-            Debug.LogWarning("[EconomyService] Spend amount must be positive.");
-            return false;
+            this.levelEvents = levelEvents;
+            this.saveService = saveService;
         }
 
-        if (!CanAfford(amount))
-            return false;
+        public void Start()
+        {
+            levelEvents.LevelCompleted += OnLevelCompleted;
+            saveService.PlayerDataReplaced += OnPlayerDataReplaced;
+        }
 
-        saveService.PlayerData.coins -= amount;
-        newBalance = saveService.PlayerData.coins;
-        saveService.Save();
+        private void OnPlayerDataReplaced()
+        {
+            BalanceChanged?.Invoke(Balance);
+        }
 
-        CoinsSpent?.Invoke(new CoinsSpentEventArgs(amount, reason));
-        BalanceChanged?.Invoke(newBalance);
-        return true;
-    }
+        private void OnLevelCompleted(object sender, LevelCompletedEventArgs e)
+        {
+            if (e.TotalScore <= 0)
+                return;
 
-    public void AddCoins(int amount, string source)
-    {
-        if (amount <= 0)
-            return;
+            AddCoins(e.TotalScore, "level_complete");
+        }
 
-        saveService.PlayerData.coins += amount;
-        saveService.Save();
-        BalanceChanged?.Invoke(saveService.PlayerData.coins);
-    }
+        public bool CanAfford(int amount) => amount >= 0 && Balance >= amount;
 
-    public void SetBalance(int balance)
-    {
-        saveService.PlayerData.coins = Mathf.Max(0, balance);
-        saveService.Save();
-        BalanceChanged?.Invoke(saveService.PlayerData.coins);
-    }
+        public bool TrySpendCoins(int amount, string reason, out int newBalance)
+        {
+            newBalance = Balance;
 
-    public void Dispose()
-    {
-        levelEvents.LevelCompleted -= OnLevelCompleted;
-        saveService.PlayerDataReplaced -= OnPlayerDataReplaced;
+            if (amount <= 0)
+            {
+                Debug.LogWarning("[EconomyService] Spend amount must be positive.");
+                return false;
+            }
+
+            if (!CanAfford(amount))
+                return false;
+
+            saveService.PlayerData.coins -= amount;
+            newBalance = saveService.PlayerData.coins;
+            saveService.Save();
+
+            CoinsSpent?.Invoke(new CoinsSpentEventArgs(amount, reason));
+            BalanceChanged?.Invoke(newBalance);
+            return true;
+        }
+
+        public void AddCoins(int amount, string source)
+        {
+            if (amount <= 0)
+                return;
+
+            saveService.PlayerData.coins += amount;
+            saveService.Save();
+            BalanceChanged?.Invoke(saveService.PlayerData.coins);
+        }
+
+        public void SetBalance(int balance)
+        {
+            saveService.PlayerData.coins = Mathf.Max(0, balance);
+            saveService.Save();
+            BalanceChanged?.Invoke(saveService.PlayerData.coins);
+        }
+
+        public void Dispose()
+        {
+            levelEvents.LevelCompleted -= OnLevelCompleted;
+            saveService.PlayerDataReplaced -= OnPlayerDataReplaced;
+        }
     }
 }

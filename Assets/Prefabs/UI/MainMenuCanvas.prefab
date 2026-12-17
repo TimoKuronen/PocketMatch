@@ -149,7 +149,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.common.copyright
   target: {fileID: 2549567227004472374}
 --- !u!1 &650069242067046743
@@ -645,7 +645,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 75f4a6632d3a7224d9138e57ced51644, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MainMenuPanel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.UI.Views.MainMenuPanel
   menuPanel: {fileID: 1409419441953587478}
   menuType: 0
   versionText: {fileID: 2269638847388636314}
@@ -1038,7 +1038,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.menu.play
   target: {fileID: 1864730335793499864}
 --- !u!1 &5554785403284824878
@@ -1352,7 +1352,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.menu.title
   target: {fileID: 4380427423096470886}
 --- !u!1 &8862244435347213936
@@ -1884,7 +1884,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.common.back
   target: {fileID: 3406240583540713134}
 --- !u!114 &3406240583540713134 stripped
@@ -1914,7 +1914,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.common.sfx_volume
   target: {fileID: 554416695657362035}
 --- !u!1001 &7544680251728277821
@@ -2057,4 +2057,4 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e10a4d9830c5a2f40ae1c577d4c21c37, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ConfirmationDialog
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.UI.Views.ConfirmationDialog

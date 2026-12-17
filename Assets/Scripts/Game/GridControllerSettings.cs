@@ -1,24 +1,18 @@
 using UnityEngine;
+using PocketMatch.UI.Views;
 
-[CreateAssetMenu(fileName = "GridControllerSettings", menuName = "ScriptableObjects/GridControllerSettings", order = 1)]
-public class GridControllerSettings : ScriptableObject
+namespace PocketMatch.Game
 {
-    [Header("Grid Settings")]
-    public float tileSize = 1f;
+    [CreateAssetMenu(fileName = "GridControllerSettings", menuName = "ScriptableObjects/GridControllerSettings", order = 1)]
+    public class GridControllerSettings : ScriptableObject
+    {
+        [Header("Grid Settings")]
+        public float tileSize = 1f;
 
-    [Header("Prefab References")]
-    public TileView normalTilePrefab;
-    public TileView blockedTilePrefab;
-    public TileView breakableTilePrefab;
-    public RectTransform tileFramePrefab;
+        [Header("Prefab References")]
+        public TileView normalTilePrefab;
+        public TileView blockedTilePrefab;
+        public TileView breakableTilePrefab;
+        public RectTransform tileFramePrefab;
+    }
 }
-
-
-
-
-
-
-
-
-
-

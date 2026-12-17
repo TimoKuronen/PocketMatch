@@ -1,11 +1,14 @@
 using System;
 
-/// <summary>Device-level analytics consent. Not part of the synced player save.</summary>
-public interface IAnalyticsConsent
+namespace PocketMatch.Analytics
 {
-    AnalyticsConsentState State { get; }
+    /// <summary>Device-level analytics consent. Not part of the synced player save.</summary>
+    public interface IAnalyticsConsent
+    {
+        AnalyticsConsentState State { get; }
 
-    event Action StateChanged;
+        event Action StateChanged;
 
-    void SetGranted(bool granted);
+        void SetGranted(bool granted);
+    }
 }

@@ -1,8 +1,12 @@
 using UnityEngine;
+using PocketMatch.UI.Views;
 
-/// <summary>Player actions on the board.</summary>
-public interface IBoardInput : IBoardState
+namespace PocketMatch.Game
 {
-    void TrySwapTiles(Vector2Int origin, Vector2Int dir);
-    void AttemptPowerTrigger(TileView tileView);
+    /// <summary>Player actions on the board.</summary>
+    public interface IBoardInput : IBoardState
+    {
+        void TrySwapTiles(Vector2Int origin, Vector2Int dir);
+        void AttemptPowerTrigger(TileView tileView);
+    }
 }

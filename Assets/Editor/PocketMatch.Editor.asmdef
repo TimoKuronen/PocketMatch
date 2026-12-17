@@ -1,0 +1,24 @@
+{
+    "name": "PocketMatch.Editor",
+    "rootNamespace": "PocketMatch.Editor",
+    "references": [
+        "PocketMatch.Core",
+        "PocketMatch.Runtime",
+        "UniTask",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Unity.Localization",
+        "Unity.Localization.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

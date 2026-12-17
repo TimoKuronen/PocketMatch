@@ -149,7 +149,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.win.title
   target: {fileID: 629499959823818921}
 --- !u!1 &347862476921732984
@@ -437,7 +437,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.common.back
   target: {fileID: 3013499540429619199}
 --- !u!1 &734792548569643529
@@ -589,7 +589,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.lose.continue_ad
   target: {fileID: 6362653488315450177}
 --- !u!1 &893423951855025935
@@ -787,19 +787,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 5132951093229116611}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: UIManager, Assembly-CSharp
-        m_MethodName: MenuButtonPressed
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!1 &1642312181089164733
 GameObject:
   m_ObjectHideFlags: 0
@@ -920,19 +908,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 6918220679764855845}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: UIManager, Assembly-CSharp
-        m_MethodName: RestartButtonPressed
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!1 &1642697300324995292
 GameObject:
   m_ObjectHideFlags: 0
@@ -1128,19 +1104,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 5909152608254336169}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: UI_SettingsMenu, Assembly-CSharp
-        m_MethodName: ReturnToMainMenuButtonPressed
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!1 &2335794849879905239
 GameObject:
   m_ObjectHideFlags: 0
@@ -1429,7 +1393,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.common.menu
   target: {fileID: 7875357728349342156}
 --- !u!1 &2634084905509795879
@@ -1656,7 +1620,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ea25f30c675dd8f41b206348d7d37084, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::UIGameHUD
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.UI.Views.UIGameHUD
   tileIconCollection: {fileID: 11400000, guid: 00b79947c1d705f498693ff9014cba8f, type: 2}
   victoryConditionPrefab: {fileID: 3587731619109642694, guid: d39810434cef50347af1423b7abdc69f, type: 3}
   victoryConditionsContainer: {fileID: 1057863014739118428}
@@ -1998,7 +1962,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.common.retry
   target: {fileID: 3079507891791663613}
 --- !u!1 &4186907003746042058
@@ -2150,7 +2114,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.common.menu
   target: {fileID: 5835001426842399642}
 --- !u!1 &4205697185221429506
@@ -2302,7 +2266,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.common.menu
   target: {fileID: 690990336375597554}
 --- !u!1 &4388745358176275870
@@ -2425,19 +2389,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 2044874395635363658}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: UI_SettingsMenu, Assembly-CSharp
-        m_MethodName: ReturnToMainMenuButtonPressed
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!1 &4867769153211581053
 GameObject:
   m_ObjectHideFlags: 0
@@ -2587,7 +2539,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.common.sfx_volume
   target: {fileID: 1107193115798408022}
 --- !u!1 &5115264723275025548
@@ -2951,7 +2903,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.common.copyright
   target: {fileID: 1859540296669500970}
 --- !u!1 &5615280125125577391
@@ -3103,7 +3055,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.win.next_level
   target: {fileID: 980828006932217435}
 --- !u!1 &5762561824034261758
@@ -3271,7 +3223,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: af6d4de2defb3de4a90da9c27425f92c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::UIAudioPlayer
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.UI.UIAudioPlayer
   audioSource: {fileID: 6833167445890813469}
   openMenuSFX: {fileID: 11400000, guid: 13a0e9f443590ca41b2c6414dac0251a, type: 2}
   closeMenuSFX: {fileID: 11400000, guid: 29ae0251fd8c1e0489398ec4ae289beb, type: 2}
@@ -3287,7 +3239,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0e80f5c8e61045d1a5cd5cbae6c6af61, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PauseSettingsPanel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.UI.Views.PauseSettingsPanel
   menuPanel: {fileID: 6000678252502804017}
   menuType: 3
   retryButton: {fileID: 7267522945908729769}
@@ -3450,19 +3402,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 7399439846260003682}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: UIManager, Assembly-CSharp
-        m_MethodName: RestartButtonPressed
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!1 &6357861910913056385
 GameObject:
   m_ObjectHideFlags: 0
@@ -3583,19 +3523,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1653749141893125978}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: UIManager, Assembly-CSharp
-        m_MethodName: RestartButtonPressed
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!1 &6459302794706592199
 GameObject:
   m_ObjectHideFlags: 0
@@ -3688,7 +3616,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: af6d4de2defb3de4a90da9c27425f92c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::UIAudioPlayer
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.UI.UIAudioPlayer
   audioSource: {fileID: 6833167445890813469}
   openMenuSFX: {fileID: 11400000, guid: 13a0e9f443590ca41b2c6414dac0251a, type: 2}
   closeMenuSFX: {fileID: 11400000, guid: 29ae0251fd8c1e0489398ec4ae289beb, type: 2}
@@ -3704,7 +3632,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3e687829dd9d1194aa793c8b858f37c4, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WinPanel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.UI.Views.WinPanel
   menuPanel: {fileID: 6459302794706592199}
   menuType: 4
   nextLevelButton: {fileID: 3748449857444887903}
@@ -4013,7 +3941,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: af6d4de2defb3de4a90da9c27425f92c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::UIAudioPlayer
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.UI.UIAudioPlayer
   audioSource: {fileID: 6833167445890813469}
   openMenuSFX: {fileID: 11400000, guid: 13a0e9f443590ca41b2c6414dac0251a, type: 2}
   closeMenuSFX: {fileID: 11400000, guid: 29ae0251fd8c1e0489398ec4ae289beb, type: 2}
@@ -4029,7 +3957,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4e1956997831f8a4ca82f4f267e6b515, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LosePanel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.UI.Views.LosePanel
   menuPanel: {fileID: 7433251014179002718}
   menuType: 5
   restartButton: {fileID: 7939623527997363724}
@@ -4235,19 +4163,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 559012804686279631}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: UIManager, Assembly-CSharp
-        m_MethodName: MenuButtonPressed
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!1 &7877176607624735816
 GameObject:
   m_ObjectHideFlags: 0
@@ -4628,19 +4544,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 5933498424447440518}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: UIManager, Assembly-CSharp
-        m_MethodName: RestartButtonPressed
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!1 &8353278102775781770
 GameObject:
   m_ObjectHideFlags: 0
@@ -4790,7 +4694,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.lose.title
   target: {fileID: 2648831532546245927}
 --- !u!1 &8537880359356542748
@@ -4942,7 +4846,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.common.retry
   target: {fileID: 4382345933363460819}
 --- !u!1 &8667306284428407344
@@ -5096,7 +5000,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.lose.continue_coins
   target: {fileID: 3803351180392577894}
 --- !u!1 &8812345678901234561
@@ -5356,19 +5260,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 2124133910792513328}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: UIManager, Assembly-CSharp
-        m_MethodName: NextLevelButtonPressed
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!1 &9081766669411715683
 GameObject:
   m_ObjectHideFlags: 0
@@ -5720,7 +5612,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e10a4d9830c5a2f40ae1c577d4c21c37, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ConfirmationDialog
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.UI.Views.ConfirmationDialog
 --- !u!1001 &8109229272929129864
 PrefabInstance:
   m_ObjectHideFlags: 0

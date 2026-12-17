@@ -2,33 +2,37 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
+using PocketMatch.Game.Rules;
 
-public static class LevelCatalog
+namespace PocketMatch.Game
 {
-    private const string LevelAddressPrefix = "Assets/Addressables/Levels/MapData_";
-
-    public static string GetAddress(int zeroBasedIndex)
+    public static class LevelCatalog
     {
-        int levelNumber = zeroBasedIndex + 1;
-        return $"{LevelAddressPrefix}{levelNumber:D4}.asset";
-    }
+        private const string LevelAddressPrefix = "Assets/Addressables/Levels/MapData_";
 
-    public static async UniTask<int> GetTotalLevelsAsync()
-    {
-        var handle = Addressables.LoadResourceLocationsAsync("Levels", typeof(MapData));
-        await handle.Task;
-
-        int totalLevels = 0;
-        if (handle.Status == AsyncOperationStatus.Succeeded)
+        public static string GetAddress(int zeroBasedIndex)
         {
-            totalLevels = handle.Result.Count;
-        }
-        else
-        {
-            Debug.LogError("[LevelCatalog] Failed to load level locations.");
+            int levelNumber = zeroBasedIndex + 1;
+            return $"{LevelAddressPrefix}{levelNumber:D4}.asset";
         }
 
-        Addressables.Release(handle);
-        return totalLevels;
+        public static async UniTask<int> GetTotalLevelsAsync()
+        {
+            var handle = Addressables.LoadResourceLocationsAsync("Levels", typeof(MapData));
+            await handle.Task;
+
+            int totalLevels = 0;
+            if (handle.Status == AsyncOperationStatus.Succeeded)
+            {
+                totalLevels = handle.Result.Count;
+            }
+            else
+            {
+                Debug.LogError("[LevelCatalog] Failed to load level locations.");
+            }
+
+            Addressables.Release(handle);
+            return totalLevels;
+        }
     }
 }

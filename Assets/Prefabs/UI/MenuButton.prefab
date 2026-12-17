@@ -149,7 +149,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.common.back
   target: {fileID: 635958030962339070}
 --- !u!1 &8869076798685963725

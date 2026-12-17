@@ -345,7 +345,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.common.confirm_yes
   target: {fileID: 7872480343121813506}
 --- !u!1 &5774884367293447376
@@ -497,7 +497,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.common.confirm_title
   target: {fileID: 3992422010277775535}
 --- !u!1 &6204401467707033947
@@ -651,7 +651,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a91d2b928fa52f844920f7f7b89e439c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedTmpLabel
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.Localization.LocalizedTmpLabel
   entryKey: ui.common.confirm_no
   target: {fileID: 875844666292955063}
 --- !u!1 &7628267022626516660
@@ -826,7 +826,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e10a4d9830c5a2f40ae1c577d4c21c37, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ConfirmationDialog
+  m_EditorClassIdentifier: PocketMatch.Runtime::PocketMatch.UI.Views.ConfirmationDialog
   menuPanel: {fileID: 7692326073013295484}
   menuType: 2
   messageText: {fileID: 3992422010277775535}

@@ -1,4 +1,8 @@
-public interface IBoardShaker
+
+namespace PocketMatch.Game
 {
-    void RequestShake(BoardShakeData data);
+    public interface IBoardShaker
+    {
+        void RequestShake(BoardShakeData data);
+    }
 }
